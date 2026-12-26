@@ -54,7 +54,13 @@ class HaDashboardFragment : Fragment() {
         gridAdapter = HaDashboardAdapter(
             mdiIcons = app.mdiIcons,
             onTileClick = { _, entity -> handleTileTap(entity) },
-            onTileLongClick = { _, entity -> HaEntityDetailDialog.show(parentFragmentManager, entity.entityId) },
+            onTileLongClick = { _, entity ->
+                if (entity.domain == "media_player") {
+                    HaMediaPlayerDialog.show(parentFragmentManager, entity.entityId)
+                } else {
+                    HaEntityDetailDialog.show(parentFragmentManager, entity.entityId)
+                }
+            },
             onClimateStep = { entity, delta -> stepClimate(entity, delta) },
             onClimateClick = { entity -> HaEntityDetailDialog.show(parentFragmentManager, entity.entityId) },
         )
@@ -147,6 +153,10 @@ class HaDashboardFragment : Fragment() {
     }
 
     private fun handleTileTap(entity: HaEntity) {
+        if (entity.domain == "media_player") {
+            HaMediaPlayerDialog.show(parentFragmentManager, entity.entityId)
+            return
+        }
         if (entity.domain == "sensor" || entity.domain == "binary_sensor" ||
             entity.domain == "alarm_control_panel" || entity.domain == "climate"
         ) {
