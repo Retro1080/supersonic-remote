@@ -210,6 +210,8 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         }
+                        binding.connectionIndicators.visibility =
+                            if (cfg.effectiveShowConnectionIndicators) View.VISIBLE else View.GONE
                     }
                 }
                 launch {

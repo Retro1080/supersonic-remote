@@ -13,6 +13,7 @@ import com.supersonic.remote.databinding.ActivityNotificationLedSettingsBinding
 class NotificationLedSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationLedSettingsBinding
     private val app get() = (application as SupersonicRemoteApp).container
+    private var indicatorsManuallyToggled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,10 +31,18 @@ class NotificationLedSettingsActivity : AppCompatActivity() {
         binding.ledModeGroup.check(if (isConnection) R.id.radioLedConnection else R.id.radioLedEntity)
         binding.inputLedAlertEntity.setText(current.ledAlertEntity)
         binding.ledEntitySection.visibility = if (isConnection) View.GONE else View.VISIBLE
+        binding.checkShowConnectionIndicators.isChecked = current.effectiveShowConnectionIndicators
+
+        binding.checkShowConnectionIndicators.setOnClickListener {
+            indicatorsManuallyToggled = true
+        }
 
         binding.ledModeGroup.setOnCheckedChangeListener { _, checkedId ->
-            binding.ledEntitySection.visibility =
-                if (checkedId == R.id.radioLedEntity) View.VISIBLE else View.GONE
+            val entityMode = checkedId == R.id.radioLedEntity
+            binding.ledEntitySection.visibility = if (entityMode) View.VISIBLE else View.GONE
+            if (!indicatorsManuallyToggled) {
+                binding.checkShowConnectionIndicators.isChecked = entityMode
+            }
         }
 
         binding.btnLedCancel.setOnClickListener { finish() }
@@ -48,6 +57,7 @@ class NotificationLedSettingsActivity : AppCompatActivity() {
             val next = latest.copy(
                 ledMode = mode,
                 ledAlertEntity = entity,
+                showConnectionIndicators = binding.checkShowConnectionIndicators.isChecked,
             )
             app.applyConfig(next, rebuildNetwork = false)
             Toast.makeText(this, "Notification LED settings saved", Toast.LENGTH_SHORT).show()

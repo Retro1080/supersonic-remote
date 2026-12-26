@@ -94,6 +94,7 @@ class SettingsDialogFragment : DialogFragment() {
                 allowInsecureTls = binding.checkAllowInsecureTls.isChecked,
                 ledMode = current.ledMode,
                 ledAlertEntity = binding.inputLedEntity.text?.toString()?.trim().orEmpty(),
+                showConnectionIndicators = current.showConnectionIndicators,
                 keepScreenOn = binding.checkKeepScreenOn.isChecked,
                 favoriteEntityIds = current.favoriteEntityIds,
             )

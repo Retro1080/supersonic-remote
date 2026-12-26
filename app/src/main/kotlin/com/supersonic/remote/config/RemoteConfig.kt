@@ -16,6 +16,7 @@ data class RemoteConfig(
     val allowInsecureTls: Boolean = false,
     val ledMode: String = LED_MODE_ENTITY,
     val ledAlertEntity: String = "",
+    val showConnectionIndicators: Boolean? = null,
     val keepScreenOn: Boolean = true,
     val favoriteEntityIds: Set<String> = emptySet(),
 ) {
@@ -27,6 +28,9 @@ data class RemoteConfig(
 
     val hasAnyServer: Boolean
         get() = hasHaConfig || hasMaConfig
+
+    val effectiveShowConnectionIndicators: Boolean
+        get() = showConnectionIndicators ?: (ledMode != LED_MODE_CONNECTION)
 
     companion object {
         const val LED_MODE_ENTITY = "entity"
