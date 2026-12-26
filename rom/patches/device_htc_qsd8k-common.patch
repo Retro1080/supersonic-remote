@@ -1,0 +1,111 @@
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index 16a592b..91a3daf 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -72,7 +72,6 @@ BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR ?= device/htc/qsd8k-common/bluetooth
+ # Qcom
+ TARGET_QCOM_DISPLAY_VARIANT := legacy
+ TARGET_QCOM_AUDIO_VARIANT := legacy
+-TARGET_QCOM_GPS_VARIANT := legacy
+ BOARD_VENDOR_QCOM_AMSS_VERSION := 3200
+ 
+ # Hardware rendering
+diff --git a/camera/Android.mk b/camera/Android.mk
+index 6f55a2c..d751efe 100644
+--- a/camera/Android.mk
++++ b/camera/Android.mk
+@@ -1,3 +1,4 @@
++ifneq ($(USE_CAMERA_STUB),true)
+ $(shell mkdir -p $(OUT)/obj/SHARED_LIBRARIES/libcamera_intermediates/)
+ $(shell touch $(OUT)/obj/SHARED_LIBRARIES/libcamera_intermediates/export_includes)
+ 
+@@ -29,3 +30,4 @@ LOCAL_ADDITIONAL_DEPENDENCIES := $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
+ LOCAL_PRELINK_MODULE   := false
+ 
+ include $(BUILD_SHARED_LIBRARY)
++endif
+diff --git a/ev.dependencies b/ev.dependencies
+index 5f0e1bf..9a33a99 100644
+--- a/ev.dependencies
++++ b/ev.dependencies
+@@ -14,11 +14,6 @@
+         "target_path": "hardware/qcom/display-legacy",
+         "dep_type": "hardware"
+     },
+-    {
+-        "repository": "android_hardware_qcom_gps-legacy",
+-        "target_path": "hardware/qcom/gps-legacy",
+-        "dep_type": "hardware"
+-    },
+     {
+         "repository": "android_hardware_qcom_media-legacy",
+         "target_path": "hardware/qcom/media-legacy",
+diff --git a/init.qcom.post_boot.sh b/init.qcom.post_boot.sh
+index 37f84a8..52bc513 100644
+--- a/init.qcom.post_boot.sh
++++ b/init.qcom.post_boot.sh
+@@ -16,5 +16,12 @@ case "$target" in
+         echo 1000 > /sys/kernel/mm/ksm/sleep_millisecs
+         echo 100 > /sys/kernel/mm/ksm/pages_to_scan
+         echo 1 > /sys/kernel/mm/ksm/run
++        # Configure and enable 96 MB zram swap (2.6.38 expects raw bytes via strict_strtoull)
++        if [ -e /sys/block/zram0/disksize ] && [ -e /dev/block/zram0 ]; then
++            echo 100663296 > /sys/block/zram0/disksize
++            /system/xbin/busybox mkswap /dev/block/zram0
++            /system/xbin/busybox swapon /dev/block/zram0
++            echo 60 > /proc/sys/vm/swappiness
++        fi
+     ;;
+ esac
+diff --git a/qsd8k.mk b/qsd8k.mk
+index 2c17849..ff3cf50 100644
+--- a/qsd8k.mk
++++ b/qsd8k.mk
+@@ -41,10 +41,6 @@ PRODUCT_PACKAGES += \
+     audio.primary.qsd8k \
+     audio_policy.qsd8k
+ 
+-# Camera
+-PRODUCT_PACKAGES += \
+-    camera.qsd8k
+-
+ # Display
+ PRODUCT_PACKAGES += \
+     copybit.qsd8k \
+@@ -65,8 +61,7 @@ PRODUCT_PACKAGES += \
+ 
+ # Misc
+ PRODUCT_PACKAGES += \
+-    power.qsd8k \
+-    com.android.future.usb.accessory
++    power.qsd8k
+ 
+ #
+ # Hardware Rendering Properties
+@@ -83,8 +78,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
+ # Low Mem
+ #
+ PRODUCT_PROPERTY_OVERRIDES += ro.config.low_ram=true
+-# Disable jit
+-PRODUCT_PROPERTY_OVERRIDES += dalvik.vm.jit.codecachesize=0
+ 
+ #
+ # Dalvik Properties
+@@ -131,16 +124,12 @@ PRODUCT_COPY_FILES += \
+ 
+ PRODUCT_COPY_FILES += \
+     frameworks/native/data/etc/handheld_core_hardware.xml:system/etc/permissions/handheld_core_hardware.xml \
+-    frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:system/etc/permissions/android.hardware.camera.flash-autofocus.xml \
+-    frameworks/native/data/etc/android.hardware.location.gps.xml:system/etc/permissions/android.hardware.location.gps.xml \
+     frameworks/native/data/etc/android.hardware.wifi.xml:system/etc/permissions/android.hardware.wifi.xml \
+     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:system/etc/permissions/android.hardware.sensor.accelerometer.xml \
+     frameworks/native/data/etc/android.hardware.sensor.compass.xml:system/etc/permissions/android.hardware.sensor.compass.xml \
+     frameworks/native/data/etc/android.hardware.sensor.proximity.xml:system/etc/permissions/android.hardware.sensor.proximity.xml \
+     frameworks/native/data/etc/android.hardware.sensor.light.xml:system/etc/permissions/android.hardware.sensor.light.xml \
+-    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.distinct.xml:system/etc/permissions/android.hardware.touchscreen.multitouch.distict.xml \
+-    frameworks/native/data/etc/android.hardware.usb.accessory.xml:system/etc/permissions/android.hardware.usb.accessory.xml \
+-    frameworks/native/data/etc/android.software.sip.voip.xml:system/etc/permissions/android.software.sip.voip.xml
++    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.distinct.xml:system/etc/permissions/android.hardware.touchscreen.multitouch.distinct.xml
+ 
+ # Proprietary blobs
+ $(call inherit-product-if-exists, vendor/htc/qsd8k-common/qsd8k-vendor.mk)

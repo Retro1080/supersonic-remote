@@ -1,0 +1,672 @@
+diff --git a/AndroidProducts.mk b/AndroidProducts.mk
+index 916a7b4..017571c 100755
+--- a/AndroidProducts.mk
++++ b/AndroidProducts.mk
+@@ -18,4 +18,5 @@
+ #
+ 
+ PRODUCT_MAKEFILES := \
+-    $(LOCAL_DIR)/full_supersonic.mk
++    $(LOCAL_DIR)/full_supersonic.mk \
++    $(LOCAL_DIR)/ev.mk
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 7b2a9df..620e97d 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -36,9 +36,6 @@ BOARD_KERNEL_CMDLINE := no_console_suspend=1
+ BOARD_KERNEL_BASE := 0x20000000
+ BOARD_KERNEL_NEW_PPPOX := true
+ 
+-BOARD_VENDOR_QCOM_GPS_LOC_API_HARDWARE := supersonic
+-BOARD_VENDOR_QCOM_GPS_LOC_API_AMSS_VERSION := 1240
+-
+ TARGET_USE_CUSTOM_LUN_FILE_PATH := /sys/devices/platform/usb_mass_storage/lun0/file
+ 
+ # # cat /proc/mtd
+diff --git a/ev.mk b/ev.mk
+index 8875c98..7f1a505 100644
+--- a/ev.mk
++++ b/ev.mk
+@@ -1,8 +1,8 @@
+-# Inherit AOSP device configuration for supersonic.
++# Inherit slim kiosk supersonic device configuration.
+ $(call inherit-product, device/htc/supersonic/full_supersonic.mk)
+ 
+-# Inherit some common evervolv stuff.
+-$(call inherit-product, vendor/ev/config/common_full_phone.mk)
++# LatinIME English dictionary only (skip common_full_phone.mk bloat)
++$(call inherit-product-if-exists, vendor/ev/config/dictionaries/english.mk)
+ 
+ #
+ # Setup device specific product configuration.
+@@ -12,12 +12,19 @@ PRODUCT_BRAND := sprint
+ PRODUCT_DEVICE := supersonic
+ PRODUCT_MODEL := PC36100
+ PRODUCT_MANUFACTURER := HTC
+-PRODUCT_BUILD_PROP_OVERRIDES += PRODUCT_NAME=htc_supersonic BUILD_FINGERPRINT=sprint/htc_supersonic/supersonic:2.3.5/GRJ90/558861.6:user/release-keys PRIVATE_BUILD_DESC="5.07.651.6 CL558861 release-keys"
++PRODUCT_BUILD_PROP_OVERRIDES += PRODUCT_NAME=htc_supersonic BUILD_FINGERPRINT=sprint/htc_supersonic/supersonic:2.3.5/GRJ90/558861.6:user/release-keys PRIVATE_BUILD_DESC="5.07.651.6 CL558861 release-keys" BUILD_UTC_DATE=0
+ 
+ # Set up the product codename, build version & MOTD.
+-PRODUCT_CODENAME := Acies
++PRODUCT_CODENAME := RemoteKiosk
++PRODUCT_VERSION_MAJOR = 4
++PRODUCT_VERSION_MINOR = 4
++PRODUCT_VERSION_MAINTENANCE = 4
++ROM_VERSION := $(TARGET_PRODUCT)-$(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR).$(PRODUCT_VERSION_MAINTENANCE)-$(PRODUCT_CODENAME)
+ 
+-PRODUCT_MOTD :="\n\n\n--------------------MESSAGE---------------------\nThank you for choosing Evervolv for your Evo 4G\nPlease visit us at \#evervolv on irc.freenode.net\nFollow @preludedrew for the latest Evervolv updates\nGet the latest rom at evervolv.com\n------------------------------------------------\n"
++PRODUCT_PROPERTY_OVERRIDES += \
++    ro.build.romversion=$(ROM_VERSION)
++
++PRODUCT_MOTD :="\n\n\n--------------------MESSAGE---------------------\nSupersonicRemote Kiosk ROM (Evervolv KitKat 4.4.4)\n------------------------------------------------\n"
+ 
+ # Hot reboot
+ PRODUCT_PACKAGE_OVERLAYS += \
+diff --git a/full_supersonic.mk b/full_supersonic.mk
+index 5b24ac8..7dd760d 100755
+--- a/full_supersonic.mk
++++ b/full_supersonic.mk
+@@ -19,42 +19,71 @@
+ # not specialized for any geography.
+ #
+ 
+-# The gps config appropriate for this device
+-PRODUCT_COPY_FILES += \
+-    device/htc/supersonic/prebuilt/etc/gps.conf:system/etc/gps.conf
+-
+ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/prebuilt/root/init.supersonic.rc:root/init.supersonic.rc \
+     device/htc/supersonic/prebuilt/root/init.supersonic.usb.rc:root/init.supersonic.usb.rc \
+     device/htc/supersonic/prebuilt/root/ueventd.supersonic.rc:root/ueventd.supersonic.rc \
+     device/htc/supersonic/prebuilt/root/fstab.supersonic:root/fstab.supersonic
+ 
+-$(call inherit-product-if-exists, vendor/htc/supersonic/supersonic-vendor.mk)
+-
+ PRODUCT_PROPERTY_OVERRIDES += \
+-	ro.com.google.clientidbase=android-sprint-us \
+-	ro.com.google.locationfeatures=1 \
+-	ro.cdma.home.operator.numeric=310120 \
+-	ro.cdma.home.operator.alpha=Sprint \
++	ro.radio.noril=yes \
++	keyguard.no_require_sim=true \
++	ro.carrier=unknown \
+ 	ro.setupwizard.enable_bypass=1 \
+ 	ro.media.dec.jpeg.memcap=20000000 \
+-	ro.opengles.version=131072 \
+-    ro.telephony.ril.v3=skipdatareg
++	ro.opengles.version=131072
+ 
+ DEVICE_PACKAGE_OVERLAYS += device/htc/supersonic/overlay
+ 
+-PRODUCT_COPY_FILES += \
+-    frameworks/native/data/etc/android.hardware.telephony.cdma.xml:system/etc/permissions/android.hardware.telephony.cdma.xml
+-
+ # media config xml file
+ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/prebuilt/etc/media_profiles.xml:system/etc/media_profiles.xml
+ 
+-# Sensors
++# Hardware HALs (GPS stripped)
+ PRODUCT_PACKAGES := \
+-    gps.supersonic \
+     lights.supersonic \
+-    sensors.supersonic \
++    sensors.supersonic
++
++# Kiosk system & launcher packages
++PRODUCT_POLICY := android.policy_phone
++PRODUCT_PACKAGES += \
++    SupersonicRemote \
++    Settings \
++    SystemUI \
++    Keyguard \
++    LatinIME \
++    InputDevices \
++    CertInstaller \
++    KeyChain \
++    PackageInstaller \
++    DefaultContainerService \
++    DownloadProvider \
++    MediaProvider \
++    ExternalStorageProvider \
++    DocumentsUI \
++    SettingsProvider \
++    ProxyHandler \
++    PacProcessor \
++    FusedLocation \
++    TeleService \
++    Bluetooth \
++    audio.primary.default \
++    audio_policy.default \
++    local_time.default \
++    power.default \
++    audio \
++    dhcpcd.conf \
++    network \
++    wpa_supplicant \
++    wpa_supplicant.conf \
++    busybox \
++    su \
++    e2fsck \
++    cacerts \
++    librs_jni
++
++PRODUCT_COPY_FILES += \
++    frameworks/av/media/libeffects/data/audio_effects.conf:system/etc/audio_effects.conf
+ 
+ # USB
+ ADDITIONAL_DEFAULT_PROPERTIES += \
+@@ -67,13 +96,10 @@ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/prebuilt/usr/keylayout/h2w_headset.kl:system/usr/keylayout/h2w_headset.kl \
+     device/htc/supersonic/prebuilt/usr/idc/atmel-touchscreen.idc:system/usr/idc/atmel-touchscreen.idc
+ 
+-# Firmware
++# Bluetooth firmware
+ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/firmware/bcm4329.hcd:system/etc/firmware/bcm4329.hcd
+ 
+-PRODUCT_COPY_FILES += \
+-    device/htc/supersonic/prebuilt/etc/apns-conf.xml:system/etc/apns-conf.xml
+-
+ # sysctl
+ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/prebuilt/etc/sysctl.conf:system/etc/sysctl.conf
+@@ -81,11 +107,6 @@ PRODUCT_COPY_FILES += \
+ PRODUCT_COPY_FILES += \
+     device/htc/supersonic/prebuilt/lib/libcryp98.so:system/lib/libcryp98.so
+ 
+-# Temporary camera blob replacement
+-PRODUCT_COPY_FILES += \
+-    device/htc/supersonic/prebuilt/lib/libcamera.so:obj/lib/libcamera.so \
+-    device/htc/supersonic/prebuilt/lib/libcamera.so:system/lib/libcamera.so
+-
+ # media profiles and capabilities spec
+ $(call inherit-product, device/htc/supersonic/media_a1026.mk)
+ 
+@@ -94,7 +115,16 @@ $(call inherit-product, device/htc/qsd8k-common/qsd8k.mk)
+ 
+ $(call inherit-product-if-exists, vendor/htc/supersonic/supersonic-vendor.mk)
+ 
+-$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
++# Slim AOSP base (replaces full_base_telephony.mk)
++$(call inherit-product-if-exists, frameworks/base/data/fonts/fonts.mk)
++$(call inherit-product-if-exists, external/noto-fonts/fonts.mk)
++$(call inherit-product-if-exists, frameworks/base/data/keyboards/keyboards.mk)
++$(call inherit-product-if-exists, frameworks/webview/chromium/chromium.mk)
++$(call inherit-product, $(SRC_TARGET_DIR)/product/core_base.mk)
++
++PRODUCT_LOCALES := en_US
++PRODUCT_AAPT_CONFIG := normal hdpi
++PRODUCT_AAPT_PREF_CONFIG := hdpi
+ 
+ PRODUCT_NAME := htc_supersonic
+ PRODUCT_DEVICE := supersonic
+diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
+index 9d2b7e9..4a392b8 100755
+--- a/overlay/frameworks/base/core/res/res/values/config.xml
++++ b/overlay/frameworks/base/core/res/res/values/config.xml
+@@ -134,10 +134,6 @@
+          [associated radio-type],[priority]  -->
+     <string-array translatable="false" name="networkAttributes">
+         <item>"wifi,1,1,1,-1,true"</item>
+-        <item>"mobile,0,0,0,-1,true"</item>
+-        <item>"mobile_mms,2,0,2,60000,true"</item>
+-        <item>"mobile_supl,3,0,2,60000,true"</item>
+-        <item>"mobile_hipri,5,0,3,60000,true"</item>
+     </string-array>
+ 
+     <!-- This string array should be overridden by the device to present a list of radio
+@@ -146,37 +142,23 @@
+     <!-- An Array of "[ConnectivityManager connectionType],
+                       [# simultaneous connection types]"  -->
+     <string-array translatable="false" name="radioAttributes">
+-        <item>"6,1"</item>
+         <item>"1,1"</item>
+-        <item>"0,1"</item>
+     </string-array>
+ 
+-    <!-- List of regexpressions describing the interface (if any) that represent tetherable
+-         USB interfaces.  If the device doesn't want to support tething over USB this should
+-         be empty.  An example would be "usb.*" -->
++    <!-- Tethering disabled for kiosk build -->
+     <string-array translatable="false" name="config_tether_usb_regexs">
+-        <item>"usb0"</item>
+     </string-array>
+ 
+-    <!-- List of regexpressions describing the interface (if any) that represent tetherable
+-         Wifi interfaces.  If the device doesn't want to support tethering over Wifi this
+-         should be empty.  An example would be "softap.*" -->
+     <string-array translatable="false" name="config_tether_wifi_regexs">
+-        <item>"wlan0"</item>
+     </string-array>
+ 
+-    <!-- Array of ConnectivityManager.TYPE_xxxx values allowable for tethering -->
+-
+-    <!-- Common options are [1, 4] for TYPE_WIFI and TYPE_MOBILE_DUN or
+-
+-    <!== [0,1,5,7] for TYPE_MOBILE, TYPE_WIFI, TYPE_MOBILE_HIPRI and TYPE_BLUETOOTH -->
+-
+     <integer-array name="config_tether_upstream_types">
+-        <item>0</item>
+-        <item>1</item>
+-        <item>4</item>
+     </integer-array>
+ 
++    <!-- No cellular voice or SMS on kiosk build -->
++    <bool name="config_voice_capable">false</bool>
++    <bool name="config_sms_capable">false</bool>
++
+     <!-- If true, the screen can be rotated via the accelerometer in all 4
+     rotations as the default behavior. -->
+     <bool name="config_allowAllRotations">true</bool>
+@@ -203,7 +185,7 @@
+     <bool translatable="false" name="config_wifi_dual_band_support">false</bool>
+ 
+     <!-- The VoiceMail default value is displayed to my own number if it is true -->
+-    <bool name="config_telephony_use_own_number_for_voicemail">true</bool>
++    <bool name="config_telephony_use_own_number_for_voicemail">false</bool>
+ 
+     <!-- Boolean indicating whether the wifi chipset has background scan support -->
+     <bool translatable="false" name="config_wifi_background_scan_support">true</bool>
+diff --git a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+index 2373d3f..aaebdf3 100755
+--- a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
++++ b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+@@ -17,10 +17,16 @@
+  */
+ -->
+ <resources>
+-    <bool name="def_accelerometer_rotation">true</bool>
++    <bool name="def_accelerometer_rotation">false</bool>
+     <bool name="def_screen_brightness_automatic_mode">true</bool>
+     <integer name="def_screen_off_timeout">60000</integer>
+     <integer name="def_lockscreen_sounds_enabled">0</integer>
++    <bool name="def_lockscreen_disabled">true</bool>
++    <bool name="def_stay_on_while_plugged_in">true</bool>
++    <integer name="def_wifi_sleep_policy">2</integer>
++    <bool name="def_wifi_on">true</bool>
++    <bool name="def_airplane_mode_on">false</bool>
++    <string name="def_airplane_mode_radios" translatable="false">cell,wimax,nfc</string>
+     <!-- Default for Settings.System.POINTER_SPEED -->
+     <integer name="def_pointer_speed">80</integer>
+     <!-- Default for UI touch sounds enabled -->
+diff --git a/overlay/packages/apps/Contacts/res/values/config.xml b/overlay/packages/apps/Contacts/res/values/config.xml
+deleted file mode 100644
+index 09b6689..0000000
+--- a/overlay/packages/apps/Contacts/res/values/config.xml
++++ /dev/null
+@@ -1,21 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2009 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<!-- Passion-specific Contacts app resources. -->
+-<resources>
+-    <!-- Enable the onscreen "Dial" button in the dialer. -->
+-    <bool name="config_show_onscreen_dial_button">true</bool>
+-</resources>
+diff --git a/overlay/packages/apps/EVToolbox/res/values/config.xml b/overlay/packages/apps/EVToolbox/res/values/config.xml
+deleted file mode 100644
+index ba03888..0000000
+--- a/overlay/packages/apps/EVToolbox/res/values/config.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_defaultDpi">240</string>
+-    <string name="config_recommendedTabletDpi">130</string>
+-</resources>
+diff --git a/overlay/packages/apps/Mms/res/xml/mms_config.xml b/overlay/packages/apps/Mms/res/xml/mms_config.xml
+deleted file mode 100755
+index 5c0c661..0000000
+--- a/overlay/packages/apps/Mms/res/xml/mms_config.xml
++++ /dev/null
+@@ -1,79 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2009 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<!-- Version History
+-        version 1 - initial version.
+-        version 2 - added recipientLimit.
+-        version 3 - added min/max recycler values.
+--->
+-
+-<mms_config version="4">
+-    <!-- Flag indicating whether MMS should be enabled -->
+-    <bool name="enabledMMS">true</bool>
+-
+-    <!-- Maximum message size in bytes for a MMS message -->
+-    <int name="maxMessageSize">307200</int>
+-
+-    <!-- Maximum height for an attached image -->
+-    <int name="maxImageHeight">1000</int>
+-
+-    <!-- Maximum width for an attached image -->
+-    <int name="maxImageWidth">1296</int>
+-
+-    <!-- Maximum number of SMS message to save per thread before auto-delete kicks in.
+-         This is the default value. -->
+-    <int name="defaultSMSMessagesPerThread">500</int>
+-
+-    <!-- Maximum number of MMS message to save per thread before auto-delete kicks in.
+-         This is the default value. -->
+-    <int name="defaultMMSMessagesPerThread">50</int>
+-
+-    <!-- Minimum value for the number of messages kept per conversation. The user can never
+-         set the limit below this value. -->
+-    <int name="minMessageCountPerThread">10</int>
+-
+-    <!-- Maximum value for the number of messages kept per conversation. The user can never
+-         set the limit above this value. -->
+-    <int name="maxMessageCountPerThread">5000</int>
+-
+-    <!-- User-Agent parameter used in MMS http request -->
+-    <string name="userAgent">Sprint APA9292KT</string>
+-
+-    <!-- UAProf URL -->
+-    <string name="uaProfUrl">http://device.sprintpcs.com/HTC/APA9292KT/1326511.rdf</string>
+-
+-    <!-- Maximum number of recipients allowed per message. Use a value of -1
+-         to indicate no limit. -->
+-    <int name="recipientLimit">-1</int>
+-
+-    <!-- Maximum number of SMS message segments in a long text message before converting
+-         the SMS message to an MMS message. -->
+-    <int name="smsToMmsTextThreshold">4</int>
+-
+-    <!-- If true, The text message over 160 characters will be sent in multi part.
+-         If false, The text message over 160 characters will be sent
+-         via multi media message. -->
+-    <bool name="enableMultipartSMS">false</bool>
+-
+-    <!-- If true, the text message will be split every 160 characters.
+-         If false, the text will never be split before being sent. -->
+-    <bool name="enableSplitSMS">true</bool>
+-
+-    <!-- Maximum length for message text. Use a value of -1
+-         to indicate default value -->
+-    <int name="maxMessageTextSize">-1</int>
+-
+-</mms_config>
+diff --git a/overlay/packages/apps/Phone/res/values/config.xml b/overlay/packages/apps/Phone/res/values/config.xml
+deleted file mode 100644
+index 1a21936..0000000
+--- a/overlay/packages/apps/Phone/res/values/config.xml
++++ /dev/null
+@@ -1,28 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2009 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<!-- Crespo-specific phone app resources. -->
+-<resources>
+-
+-    <!-- Determine whether calls to mute the microphone in PhoneUtils
+-         are routed through the android.media.AudioManager class (true) or through
+-         the com.android.internal.telephony.Phone interface (false). -->
+-    <bool name="send_mic_mute_to_AudioManager">true</bool>
+-
+-    <!-- Determines if device implements a noise suppression device for in call audio-->
+-    <bool name="has_in_call_noise_suppression">true</bool>
+-
+-</resources>
+diff --git a/overlay/packages/apps/Phone/res/values/system_select.xml b/overlay/packages/apps/Phone/res/values/system_select.xml
+deleted file mode 100644
+index a0f0a59..0000000
+--- a/overlay/packages/apps/Phone/res/values/system_select.xml
++++ /dev/null
+@@ -1,21 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+-    <string-array name="cdma_system_select_choices">
+-        <!-- System select dialog screen, setting option name -->
+-        <item>Home only</item> <!-- 0. CDMA_RM_HOME, in all TW. -->
+-        <item>Affiliated Networks</item> <!-- 1. (CDMA_RM_AFFILIATED), in Froyo TW smali, uses home network, queries as #5 on reboot. -->
+-        <item>Automatic</item> <!-- 2. CDMA_RM_ANY, in Froyo TW, queries as #5 on reboot. -->
+-        <!--<item>Cellular A Band</item>--> <!-- 3. (CDMA_RM_AUTOMATIC_A), not in TW, queries as #5 on reboot. -->
+-        <!--<item>Cellular B Band</item>--> <!-- 4. (CDMA_RM_AUTOMATIC_B), not in TW, queries as #5 on reboot. -->
+-        <!--<item>Auto: Domestic Roaming</item>--> <!-- 5. CDMA_RM_DOMESTIC, in GB TW. -->
+-        <!--<item>Auto: International Roam</item> --> <!-- 6. CDMA_RM_INTERNATIONAL, in GB TW, no domestic service! -->
+-        <!--<item>Auto: Domestic &amp; Int\'l.</item>--> <!-- 7. CDMA_RM_DOMESTIC_INTERNATIONAL, in GB TW. -->
+-        <!--<item>Auto: No Roaming</item>--> <!-- 8. CDMA_RM_BLANK, in GB TW, not sure how it differs from #0. -->
+-    </string-array>
+-    <string-array name="cdma_system_select_values" translatable="false">
+-        <!-- Do not translate. -->
+-        <item>"0"</item>
+-        <item>"1"</item>
+-        <item>"2"</item>
+-    </string-array>
+-</resources>
+diff --git a/prebuilt/root/init.supersonic.rc b/prebuilt/root/init.supersonic.rc
+index b9bb751..9fe3139 100644
+--- a/prebuilt/root/init.supersonic.rc
++++ b/prebuilt/root/init.supersonic.rc
+@@ -44,10 +44,6 @@ on boot
+     mkdir /data/misc/dhcp 0770 dhcp dhcp
+     chown dhcp dhcp /data/misc/dhcp
+     mkdir /data/misc/hotspot 0770 system hotspot
+-    mkdir /data/misc/wimax 0777 wimax wimax
+-    mkdir /data/misc/wimax/sockets 0777  wimax wimax
+-    mkdir /data/wimax/ 0777  wimax wimax
+-    mkdir /data/wimax/log 0777  wimax wimax
+ 
+     chmod 0644 /proc/cmdline
+ 
+@@ -65,32 +61,20 @@ on boot
+     chown bluetooth bluetooth /sys/module/board_supersonic/parameters/bdaddr
+     setprop ro.bt.bdaddr_path /sys/module/board_supersonic/parameters/bdaddr
+ 
+-    # LEDs
++    # LEDs (0666 allows SupersonicRemote LedController direct access; CONFIG_SECURITY is off)
+     chown system system /sys/class/leds/lcd-backlight/brightness
+     chown system system /sys/class/leds/button-backlight/brightness
+     chown system system /sys/class/leds/green/brightness
+     chown system system /sys/class/leds/green/blink
+     chown system system /sys/class/leds/amber/brightness
+     chown system system /sys/class/leds/amber/blink
+-    chown system system /sys/class/leds/wimax/brightness
+-
+-    # flashlight
+-    chown system camera /sys/devices/platform/flashlight.0/leds/flashlight/brightness
+-    chmod 0660          /sys/devices/platform/flashlight.0/leds/flashlight/brightness
+-
+-    # Add permissions for camera access
+-    chmod 0666 /dev/msm_camera/config1
+-    chmod 0666 /dev/msm_camera/control1
+-    chmod 0666 /dev/msm_camera/frame1
++    chmod 0666 /sys/class/leds/green/brightness
++    chmod 0666 /sys/class/leds/green/blink
++    chmod 0666 /sys/class/leds/amber/brightness
++    chmod 0666 /sys/class/leds/amber/blink
+ 
+     chmod 0666 /dev/graphics/fb0
+ 
+-    # Camera status
+-    chown radio system /sys/camera_led_status/led_ril_status
+-    chown system system /sys/camera_led_status/led_wimax_status
+-    chown system system /sys/camera_led_status/led_hotspot_status
+-    chown media system /sys/android_camera/cam_mode
+-
+     # For FM radio/music by Welly_Fang's request
+     mkdir /data/data/shared
+     chmod 0777 /data/data/shared
+@@ -144,88 +128,12 @@ service iprenew_wlan0 /system/bin/dhcpcd -n
+ 	disabled
+ 	oneshot
+ 
+-service dhcpWimax /system/bin/dhcpcd -ABKL -f /etc/wimax/dhcp/wimaxDhcp.conf wimax0
+-    disabled
+-    oneshot
+-
+-service modem /system/xbin/wireless_modem
+-    user system
+-    group system radio
+-    disabled
+-
+-on property:service.modem.enable=1
+-    start modem
+-
+-on property:service.modem.enable=0
+-    stop modem
+-
+ # compass/accelerometer daemon
+ service akmd /system/bin/akmd
+     class main
+     user compass
+     group compass misc input
+ 
+-service sequansd /system/bin/sequansd /etc/wimax/sequansd/sequansd_app.xml
+-    user root
+-    group root inet
+-    socket sequansd_0 dgram 660 root root
+-    disabled
+-    oneshot
+-
+-service wimaxDhcpRelease /system/bin/wimaxDhcpRelease
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-service wimaxDhcpRenew /system/bin/wimaxDhcpRenew
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-service wimaxAddRoute /system/bin/wimaxAddRoute
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-service wimaxDumpLogcat /system/bin/wimaxDumpLogcat /data/wimax/log
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-service wimaxDumpKmsg /system/bin/wimaxDumpKmsg /data/wimax/log
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-service wimaxDumpLastKmsg /system/bin/wimaxDumpLastKmsg /data/wimax/log
+-    user root
+-    group root
+-    disabled
+-    oneshot
+-
+-# wimax_mtd daemon
+-service wimax_mtd /system/bin/wimax_mtd
+-   user root
+-   group root
+-   oneshot
+-
+-# setWMXPropd daemon
+-service setWMXPropd /system/bin/setWiMAXPropDaemond
+-    user root
+-    group root
+-    oneshot
+-
+-# getWMXPropd daemon
+-service getWMXPropd /system/bin/getWiMAXPropDaemond
+-    user root
+-    group root
+-    oneshot
+-
+ service qcom-post-boot /system/bin/sh /system/etc/init.qcom.post_boot.sh
+     class late_start
+     user root
+@@ -237,3 +145,6 @@ on property:init.svc.wpa_supplicant=stopped
+ 
+ on property:dev.bootcomplete=1
+     start qcom-post-boot
++
++on property:ro.radio.noril=yes
++    stop ril-daemon
+diff --git a/system.prop b/system.prop
+index aa9c042..7e1eb28 100755
+--- a/system.prop
++++ b/system.prop
+@@ -2,14 +2,11 @@
+ # system.prop for device
+ #
+ 
+-rild.libpath=/system/lib/libhtc_ril.so
+-ro.ril.def.preferred.network = 4
+-ro.telephony.default_network = 4
+-net.tcp.buffersize.wimax = 4096,221184,524288,4096,16384,110208
++ro.radio.noril = yes
++keyguard.no_require_sim = true
+ 
+ wifi.interface = wlan0
+ wifi.supplicant_scan_interval=45
+-ro.com.google.locationfeatures = 1
+ # density in DPI of the LCD of this board. This is used to scale the UI
+ # appropriately. If this property is not defined, the default value is 160 dpi.
+ ro.sf.lcd_density = 240
+@@ -18,9 +15,6 @@ ro.sf.lcd_density = 240
+ # For SD storage insert notification sound
+ persist.service.mount.playsnd = 0
+ 
+-# For the agps default value
+-ro.ril.def.agps.mode = 2
+-
+ # For auto backlight default value
+ settings.display.autobacklight=1
+ 
+@@ -29,15 +23,3 @@ settings.display.brightness=143
+ 
+ # For emmc phone storage
+ ro.phone_storage = 1
+-
+-gsm.sim.operator.numeric = 0
+-gsm.sim.operator.alpha = 0
+-gsm.sim.operator.iso-country = 0
+-
+-#Modify MTU from 1500 to 1472 on 3G network
+-ro.ril.set.mtu1472 = 1
+-
+-# Make cdma voicemail the default voicemail number.
+-ro.cdma.voicemail.number = mine
+-
+-mobiledata.interfaces=rmnet0,gprs,wimax0

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- Remove unneeded docs, samples, emulators, and non-ARM toolchains to fit disk budget -->
+  <remove-project name="platform/developers/build" />
+  <remove-project name="platform/developers/demos" />
+  <remove-project name="platform/developers/docs" />
+  <remove-project name="platform/developers/samples/android" />
+  <remove-project name="platform/docs/source.android.com" />
+  <remove-project name="platform/prebuilts/eclipse" />
+  <remove-project name="platform/prebuilts/qemu-kernel" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/mips/mipsel-linux-android-4.6" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/mips/mipsel-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/x86/i686-linux-android-4.6" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/x86/i686-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/clang/linux-x86/mips/3.3" />
+  <remove-project name="platform/prebuilts/clang/linux-x86/x86/3.3" />
+  <remove-project name="device/generic/mips" />
+  <remove-project name="device/generic/x86" />
+  <remove-project name="device/generic/mini-emulator-armv7-a-neon" />
+  <remove-project name="device/generic/mini-emulator-mips" />
+  <remove-project name="device/generic/mini-emulator-x86" />
+  <remove-project name="device/google/accessory/arduino" />
+  <remove-project name="device/google/accessory/demokit" />
+  <remove-project name="device/sample" />
+  <remove-project name="android_hardware_qcom_msm8960" />
+  <remove-project name="android_hardware_ti_wlan" />
+
+  <!-- HTC Supersonic (QSD8650) KitKat device, kernel, legacy QCOM HALs, and kernel toolchain -->
+  <project path="device/htc/supersonic" name="android_device_htc_supersonic" remote="evervolv" revision="kitkat" />
+  <project path="device/htc/qsd8k-common" name="android_device_htc_qsd8k-common" remote="evervolv" revision="kitkat" />
+  <project path="kernel/htc/qsd8k" name="android_kernel_htc_qsd8k" remote="evervolv" revision="kitkat" />
+  <project path="hardware/qcom/audio-legacy" name="android_hardware_qcom_audio-legacy" remote="evervolv" revision="kitkat" />
+  <project path="hardware/qcom/display-legacy" name="android_hardware_qcom_display-legacy" remote="evervolv" revision="kitkat" />
+  <project path="hardware/qcom/media-legacy" name="android_hardware_qcom_media-legacy" remote="evervolv" revision="kitkat" />
+  <project path="prebuilts/gcc/linux-x86/arm/arm-eabi-4.4.3" name="android_prebuilts_gcc_linux-x86_arm_arm-eabi-4.4.3" remote="evervolv" revision="kitkat" />
+</manifest>

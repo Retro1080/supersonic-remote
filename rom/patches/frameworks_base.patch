@@ -1,0 +1,13 @@
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index c21deea3..28c5bb88 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2177,7 +2177,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
+             loadSetting(stmt, Settings.Global.STAY_ON_WHILE_PLUGGED_IN,
+                     ("1".equals(SystemProperties.get("ro.kernel.qemu")) ||
+                         mContext.getResources().getBoolean(R.bool.def_stay_on_while_plugged_in))
+-                     ? 1 : 0);
++                     ? 3 : 0);
+ 
+             loadIntegerSetting(stmt, Settings.Global.WIFI_SLEEP_POLICY,
+                     R.integer.def_wifi_sleep_policy);

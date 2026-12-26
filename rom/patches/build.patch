@@ -1,0 +1,13 @@
+diff --git a/core/main.mk b/core/main.mk
+index cd37a65..152e4b8 100644
+--- a/core/main.mk
++++ b/core/main.mk
+@@ -145,7 +145,7 @@ endif
+ requires_openjdk := false
+ ifneq ($(EXPERIMENTAL_USE_JAVA7),)
+ ifeq ($(HOST_OS), linux)
+-requires_openjdk := false
++requires_openjdk := true
+ endif
+ endif
+ 

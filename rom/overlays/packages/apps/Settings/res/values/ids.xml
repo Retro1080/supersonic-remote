@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="data_usage_settings" />
+    <item type="id" name="operator_settings" />
+    <item type="id" name="wireless_settings" />
+    <item type="id" name="home_settings" />
+    <item type="id" name="storage_settings" />
+    <item type="id" name="application_settings" />
+    <item type="id" name="user_settings" />
+    <item type="id" name="nfc_payment_settings" />
+    <item type="id" name="manufacturer_settings" />
+    <item type="id" name="personal_section" />
+    <item type="id" name="location_settings" />
+    <item type="id" name="security_settings" />
+    <item type="id" name="language_settings" />
+    <item type="id" name="privacy_settings" />
+    <item type="id" name="account_settings" />
+    <item type="id" name="account_add" />
+    <item type="id" name="date_time_settings" />
+    <item type="id" name="accessibility_settings" />
+    <item type="id" name="print_settings" />
+    <item type="id" name="development_settings" />
+    <item type="id" name="about_settings" />
+    <item type="id" name="evtoolbox_settings" />
+    <item type="id" name="themes_settings" />
+    <item type="id" name="evupdater_settings" />
+</resources>
