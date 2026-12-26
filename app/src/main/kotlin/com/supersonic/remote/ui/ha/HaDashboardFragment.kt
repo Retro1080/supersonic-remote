@@ -126,7 +126,20 @@ class HaDashboardFragment : Fragment() {
         val tabIds = st.dashboard.tabs.map { it.id }
         if (tabIds != lastTabIds) {
             lastTabIds = tabIds
-            selectedTabIndex = selectedTabIndex.coerceIn(0, maxOf(0, tabIds.size - 1))
+            val defaultRoom = cfg.defaultRoom.trim()
+            val matchedIndex = if (defaultRoom.isNotEmpty()) {
+                st.dashboard.tabs.indexOfFirst {
+                    it.id.equals(defaultRoom, ignoreCase = true) ||
+                        it.title.equals(defaultRoom, ignoreCase = true)
+                }
+            } else {
+                -1
+            }
+            selectedTabIndex = if (matchedIndex >= 0) {
+                matchedIndex
+            } else {
+                selectedTabIndex.coerceIn(0, maxOf(0, tabIds.size - 1))
+            }
             tabAdapter.submit(
                 st.dashboard.tabs.map { TabChipItem(it.id, it.title) },
                 selectedTabIndex,

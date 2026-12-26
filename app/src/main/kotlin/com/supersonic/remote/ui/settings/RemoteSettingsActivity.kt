@@ -81,6 +81,7 @@ class RemoteSettingsActivity : AppCompatActivity() {
                 haUrl = binding.inputHaUrl.text?.toString()?.trim().orEmpty(),
                 haToken = binding.inputHaToken.text?.toString()?.trim().orEmpty(),
                 haDashboard = binding.inputHaDashboard.text?.toString()?.trim().orEmpty(),
+                defaultRoom = current.defaultRoom,
                 maUrl = binding.inputMaUrl.text?.toString()?.trim().orEmpty(),
                 maToken = binding.inputMaToken.text?.toString()?.trim().orEmpty(),
                 maUsername = binding.inputMaUser.text?.toString()?.trim().orEmpty(),

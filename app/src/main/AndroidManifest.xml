@@ -43,6 +43,18 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.settings.LocationSettingsActivity"
+            android:exported="true"
+            android:label="@string/location_settings_title"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="com.supersonic.remote.ACTION_LOCATION_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
     </application>
 
 </manifest>

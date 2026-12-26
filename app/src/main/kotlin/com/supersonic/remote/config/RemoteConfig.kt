@@ -7,6 +7,7 @@ data class RemoteConfig(
     val haUrl: String = "",
     val haToken: String = "",
     val haDashboard: String = "supersonic",
+    val defaultRoom: String = "",
     val maUrl: String = "",
     val maToken: String = "",
     val maUsername: String = "",
