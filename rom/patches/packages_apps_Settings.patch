@@ -1,8 +1,8 @@
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 1586d50..bf927d6 100644
+index 1586d50..4ebdcf7 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -4929,4 +4929,13 @@
+@@ -4929,4 +4929,15 @@
      <string name="notification_convert_sound_to_vibration_title">Vibrate on notification</string>
      <string name="notification_convert_sound_to_vibration_summary">In vibrate mode, all notifications will vibrate regardless of individual app settings</string>
  
@@ -12,12 +12,14 @@ index 1586d50..bf927d6 100644
 +    <string name="remote_settings_summary">Home Assistant, Music Assistant &amp; hardware</string>
 +    <string name="remote_location_settings_title">Location Settings</string>
 +    <string name="remote_location_settings_summary">Default room and dashboard</string>
++    <string name="remote_led_settings_title">Notification LED</string>
++    <string name="remote_led_settings_summary">Home Assistant entity or connection status</string>
 +    <string name="advanced_settings_title">Advanced</string>
 +    <string name="kiosk_advanced_settings_summary">Storage, apps, date &amp; time, security, developer &amp; about</string>
 +
  </resources>
 diff --git a/res/xml/settings_headers.xml b/res/xml/settings_headers.xml
-index 0653968..26ee55e 100644
+index 0653968..b6bf644 100644
 --- a/res/xml/settings_headers.xml
 +++ b/res/xml/settings_headers.xml
 @@ -1,22 +1,32 @@
@@ -170,7 +172,7 @@ index 0653968..26ee55e 100644
  
      <!-- Battery -->
      <header
-@@ -134,117 +71,16 @@
+@@ -134,117 +71,28 @@
          android:icon="@drawable/ic_settings_battery"
          android:title="@string/power_usage_summary_title" />
  
@@ -207,7 +209,8 @@ index 0653968..26ee55e 100644
 -        android:title="@string/header_category_personal" />
 -
 -    <!-- Location -->
--    <header
++    <!-- Notification LED -->
+     <header
 -        android:fragment="com.android.settings.location.LocationSettings"
 -        android:icon="@drawable/ic_settings_location"
 -        android:title="@string/location_settings_title"
@@ -243,10 +246,17 @@ index 0653968..26ee55e 100644
 -            android:id="@+id/account_add"
 -            android:title="@string/add_account_label"
 -            android:icon="@drawable/ic_menu_add_dark">
--        <intent
++        android:id="@+id/remote_led_settings"
++        android:icon="@drawable/ic_settings_notifications"
++        android:title="@string/remote_led_settings_title"
++        android:summary="@string/remote_led_settings_summary">
+         <intent
 -            android:action="android.settings.ADD_ACCOUNT_SETTINGS"/>
--    </header>
--
++            android:action="com.supersonic.remote.ACTION_NOTIFICATION_LED_SETTINGS"
++            android:targetPackage="com.supersonic.remote"
++            android:targetClass="com.supersonic.remote.ui.settings.NotificationLedSettingsActivity" />
+     </header>
+ 
      <!-- SYSTEM -->
      <header android:id="@+id/system_section"
          android:title="@string/header_category_system" />
@@ -294,10 +304,10 @@ index 0653968..26ee55e 100644
  
  </preference-headers>
 diff --git a/src/com/android/settings/Settings.java b/src/com/android/settings/Settings.java
-index f6f49b8..5b89e0a 100644
+index f6f49b8..2645f56 100644
 --- a/src/com/android/settings/Settings.java
 +++ b/src/com/android/settings/Settings.java
-@@ -158,7 +158,10 @@ public class Settings extends PreferenceActivity
+@@ -158,7 +158,11 @@ public class Settings extends PreferenceActivity
              R.id.accessibility_settings,
              R.id.print_settings,
              R.id.nfc_payment_settings,
@@ -305,11 +315,12 @@ index f6f49b8..5b89e0a 100644
 +            R.id.home_settings,
 +            R.id.remote_settings,
 +            R.id.remote_location_settings,
++            R.id.remote_led_settings,
 +            R.id.advanced_settings
      };
  
      private SharedPreferences mDevelopmentPreferences;
-@@ -350,7 +353,8 @@ public class Settings extends PreferenceActivity
+@@ -350,7 +354,8 @@ public class Settings extends PreferenceActivity
          PrintJobSettingsFragment.class.getName(),
          TrustedCredentialsSettings.class.getName(),
          PaymentSettings.class.getName(),

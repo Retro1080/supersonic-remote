@@ -14,6 +14,7 @@ data class RemoteConfig(
     val maPassword: String = "",
     val defaultPlayerId: String = "",
     val allowInsecureTls: Boolean = false,
+    val ledMode: String = LED_MODE_ENTITY,
     val ledAlertEntity: String = "",
     val keepScreenOn: Boolean = true,
     val favoriteEntityIds: Set<String> = emptySet(),
@@ -26,4 +27,9 @@ data class RemoteConfig(
 
     val hasAnyServer: Boolean
         get() = hasHaConfig || hasMaConfig
+
+    companion object {
+        const val LED_MODE_ENTITY = "entity"
+        const val LED_MODE_CONNECTION = "connection"
+    }
 }

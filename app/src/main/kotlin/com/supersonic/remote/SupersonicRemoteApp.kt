@@ -48,7 +48,7 @@ class AppContainer(private val app: SupersonicRemoteApp) {
         private set
 
     @Volatile
-    var ledController: LedController = LedController(haRepository, appScope)
+    var ledController: LedController = LedController(haRepository, maRepository, appScope)
         private set
 
     private val networkMonitor = NetworkMonitor(app) {
@@ -102,7 +102,7 @@ class AppContainer(private val app: SupersonicRemoteApp) {
             artworkLoader = ArtworkLoader(app, OkHttpFactory.buildHttpClient(wsOkHttpClient))
             haRepository = createHaRepository(wsOkHttpClient)
             maRepository = createMaRepository(wsOkHttpClient)
-            ledController = LedController(haRepository, appScope)
+            ledController = LedController(haRepository, maRepository, appScope)
         }
         connectWithConfig(newConfig)
     }
@@ -118,11 +118,16 @@ class AppContainer(private val app: SupersonicRemoteApp) {
                 favorites = cfg.favoriteEntityIds,
                 alertEntityId = cfg.ledAlertEntity,
             )
-            ledController.observeAlertEntity(cfg.ledAlertEntity)
         } else {
             haRepository.disconnect()
-            ledController.observeAlertEntity(null)
         }
+
+        ledController.configure(
+            mode = cfg.ledMode,
+            entityId = cfg.ledAlertEntity,
+            hasHaConfig = cfg.hasHaConfig,
+            hasMaConfig = cfg.hasMaConfig,
+        )
 
         if (cfg.hasMaConfig) {
             maRepository.connect(

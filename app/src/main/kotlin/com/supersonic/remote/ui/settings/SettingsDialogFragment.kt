@@ -92,6 +92,7 @@ class SettingsDialogFragment : DialogFragment() {
                 maPassword = binding.inputMaPass.text?.toString().orEmpty(),
                 defaultPlayerId = current.defaultPlayerId,
                 allowInsecureTls = binding.checkAllowInsecureTls.isChecked,
+                ledMode = current.ledMode,
                 ledAlertEntity = binding.inputLedEntity.text?.toString()?.trim().orEmpty(),
                 keepScreenOn = binding.checkKeepScreenOn.isChecked,
                 favoriteEntityIds = current.favoriteEntityIds,
