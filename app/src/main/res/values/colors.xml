@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_root">#FF0F1115</color>
+    <color name="bg_bar">#FF141820</color>
+    <color name="bg_card">#FF1A1E26</color>
+    <color name="bg_card_active">#FF242B38</color>
+    <color name="bg_card_pressed">#FF2C3444</color>
+    <color name="bg_chip">#FF1F2530</color>
+    <color name="bg_chip_selected">#FF03A9F4</color>
+    <color name="bg_dialog">#FF171B22</color>
+    <color name="bg_hud">#E618202C</color>
+
+    <color name="border_subtle">#FF2A313E</color>
+    <color name="border_ha_active">#FF03A9F4</color>
+    <color name="border_light_active">#FFFF9800</color>
+    <color name="border_ma_active">#FF1DB954</color>
+
+    <color name="accent_ha">#FF03A9F4</color>
+    <color name="accent_light">#FFFF9800</color>
+    <color name="accent_ma">#FF1DB954</color>
+    <color name="accent_ma_alt">#FF7C4DFF</color>
+    <color name="accent_heat">#FFFF6E40</color>
+    <color name="accent_cool">#FF40C4FF</color>
+
+    <color name="status_connected">#FF22C55E</color>
+    <color name="status_connecting">#FFF59E0B</color>
+    <color name="status_error">#FFEF4444</color>
+    <color name="status_disconnected">#FF64748B</color>
+
+    <color name="text_primary">#FFF1F5F9</color>
+    <color name="text_secondary">#FF94A3B8</color>
+    <color name="text_muted">#FF64748B</color>
+    <color name="text_on_accent">#FF0B0E14</color>
+
+    <color name="divider">#FF242A36</color>
+    <color name="danger">#FFEF4444</color>
+</resources>

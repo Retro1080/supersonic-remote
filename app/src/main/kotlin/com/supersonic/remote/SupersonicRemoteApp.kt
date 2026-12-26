@@ -1,0 +1,153 @@
+package com.supersonic.remote
+
+import androidx.multidex.MultiDexApplication
+import com.supersonic.ha.HaConnectionConfig
+import com.supersonic.ha.HaRepository
+import com.supersonic.ma.MaConnectionConfig
+import com.supersonic.ma.MaRepository
+import com.supersonic.remote.config.RemoteConfig
+import com.supersonic.remote.config.RemoteConfigStore
+import com.supersonic.remote.hardware.LedController
+import com.supersonic.remote.net.NetworkMonitor
+import com.supersonic.remote.net.OkHttpFactory
+import com.supersonic.remote.ui.icons.MdiIconRegistry
+import com.supersonic.remote.ui.images.ArtworkLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.OkHttpClient
+
+class AppContainer(private val app: SupersonicRemoteApp) {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val configStore = RemoteConfigStore(app)
+    val mdiIcons = MdiIconRegistry(app)
+
+    private val _configFlow = MutableStateFlow(loadInitialConfig())
+    val configFlow: StateFlow<RemoteConfig> = _configFlow.asStateFlow()
+
+    @Volatile
+    private var currentAllowInsecureTls: Boolean = _configFlow.value.allowInsecureTls
+
+    @Volatile
+    var wsOkHttpClient: OkHttpClient = OkHttpFactory.buildWebSocketClient(currentAllowInsecureTls)
+        private set
+
+    @Volatile
+    var artworkLoader: ArtworkLoader = ArtworkLoader(app, OkHttpFactory.buildHttpClient(wsOkHttpClient))
+        private set
+
+    @Volatile
+    var haRepository: HaRepository = createHaRepository(wsOkHttpClient)
+        private set
+
+    @Volatile
+    var maRepository: MaRepository = createMaRepository(wsOkHttpClient)
+        private set
+
+    @Volatile
+    var ledController: LedController = LedController(haRepository, appScope)
+        private set
+
+    private val networkMonitor = NetworkMonitor(app) {
+        haRepository.reconnectNow()
+        maRepository.reconnectNow()
+    }
+
+    init {
+        connectWithConfig(_configFlow.value)
+        networkMonitor.start()
+    }
+
+    private fun loadInitialConfig(): RemoteConfig {
+        val stored = configStore.load()
+        if (stored.hasAnyServer) return stored
+        return configStore.importFromSdCard().getOrNull()?.first ?: stored
+    }
+
+    private fun createHaRepository(client: OkHttpClient): HaRepository =
+        HaRepository(
+            okHttpClient = client,
+            onFavoritesChanged = { favs ->
+                val updated = configStore.update { it.copy(favoriteEntityIds = favs) }
+                _configFlow.value = updated
+            },
+        )
+
+    private fun createMaRepository(client: OkHttpClient): MaRepository =
+        MaRepository(
+            okHttpClient = client,
+            onTokenReceived = { token ->
+                val updated = configStore.update { it.copy(maToken = token) }
+                _configFlow.value = updated
+            },
+            onActivePlayerChanged = { playerId ->
+                val updated = configStore.update { it.copy(defaultPlayerId = playerId) }
+                _configFlow.value = updated
+            },
+        )
+
+    fun applyConfig(newConfig: RemoteConfig, rebuildNetwork: Boolean = false) {
+        configStore.save(newConfig)
+        _configFlow.value = newConfig
+
+        if (rebuildNetwork || newConfig.allowInsecureTls != currentAllowInsecureTls) {
+            currentAllowInsecureTls = newConfig.allowInsecureTls
+            ledController.stop()
+            haRepository.close()
+            maRepository.close()
+            wsOkHttpClient = OkHttpFactory.buildWebSocketClient(currentAllowInsecureTls)
+            artworkLoader = ArtworkLoader(app, OkHttpFactory.buildHttpClient(wsOkHttpClient))
+            haRepository = createHaRepository(wsOkHttpClient)
+            maRepository = createMaRepository(wsOkHttpClient)
+            ledController = LedController(haRepository, appScope)
+        }
+        connectWithConfig(newConfig)
+    }
+
+    private fun connectWithConfig(cfg: RemoteConfig) {
+        if (cfg.hasHaConfig) {
+            haRepository.connect(
+                config = HaConnectionConfig(
+                    baseUrl = cfg.haUrl,
+                    token = cfg.haToken,
+                    dashboardPath = cfg.haDashboard,
+                ),
+                favorites = cfg.favoriteEntityIds,
+                alertEntityId = cfg.ledAlertEntity,
+            )
+            ledController.observeAlertEntity(cfg.ledAlertEntity)
+        } else {
+            haRepository.disconnect()
+            ledController.observeAlertEntity(null)
+        }
+
+        if (cfg.hasMaConfig) {
+            maRepository.connect(
+                config = MaConnectionConfig(
+                    baseUrl = cfg.maUrl,
+                    token = cfg.maToken,
+                    username = cfg.maUsername,
+                    password = cfg.maPassword,
+                ),
+                defaultPlayerId = cfg.defaultPlayerId,
+            )
+        } else {
+            maRepository.disconnect()
+        }
+    }
+
+    fun getCurrentConfig(): RemoteConfig = _configFlow.value
+}
+
+class SupersonicRemoteApp : MultiDexApplication() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "haUrl": "http://192.168.1.10:8123",
+  "haToken": "REPLACE_WITH_HA_LONG_LIVED_ACCESS_TOKEN",
+  "haDashboard": "supersonic",
+  "maUrl": "http://192.168.1.10:8095",
+  "maToken": "REPLACE_WITH_MA_TOKEN_OR_USE_USER_PASS",
+  "maUsername": "",
+  "maPassword": "",
+  "defaultPlayerId": "",
+  "allowInsecureTls": false,
+  "ledAlertEntity": "",
+  "keepScreenOn": true,
+  "favoriteEntityIds": []
+}

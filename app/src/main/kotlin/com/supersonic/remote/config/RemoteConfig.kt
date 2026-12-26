@@ -1,0 +1,28 @@
+package com.supersonic.remote.config
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class RemoteConfig(
+    val haUrl: String = "",
+    val haToken: String = "",
+    val haDashboard: String = "supersonic",
+    val maUrl: String = "",
+    val maToken: String = "",
+    val maUsername: String = "",
+    val maPassword: String = "",
+    val defaultPlayerId: String = "",
+    val allowInsecureTls: Boolean = false,
+    val ledAlertEntity: String = "",
+    val keepScreenOn: Boolean = true,
+    val favoriteEntityIds: Set<String> = emptySet(),
+) {
+    val hasHaConfig: Boolean
+        get() = haUrl.isNotBlank() && haToken.isNotBlank()
+
+    val hasMaConfig: Boolean
+        get() = maUrl.isNotBlank()
+
+    val hasAnyServer: Boolean
+        get() = hasHaConfig || hasMaConfig
+}
