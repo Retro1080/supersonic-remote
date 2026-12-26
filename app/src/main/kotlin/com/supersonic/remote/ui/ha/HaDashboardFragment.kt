@@ -151,9 +151,11 @@ class HaDashboardFragment : Fragment() {
     private fun renderGrid(st: HaUiState) {
         val tab = st.dashboard.tabs.getOrNull(selectedTabIndex)
         if (tab == null) {
+            app.setActiveRoomTitle("")
             gridAdapter.submitList(emptyList())
             return
         }
+        app.setActiveRoomTitle(tab.title)
         val rows = tab.items.map { item ->
             val entity = when (item) {
                 is HaDashboardItem.EntityTile -> st.entities[item.entityId]

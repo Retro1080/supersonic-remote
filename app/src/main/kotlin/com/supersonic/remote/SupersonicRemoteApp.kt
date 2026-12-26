@@ -8,6 +8,7 @@ import com.supersonic.ma.MaRepository
 import com.supersonic.remote.config.RemoteConfig
 import com.supersonic.remote.config.RemoteConfigStore
 import com.supersonic.remote.hardware.LedController
+import com.supersonic.remote.hardware.StatusBarBridge
 import com.supersonic.remote.net.NetworkMonitor
 import com.supersonic.remote.net.OkHttpFactory
 import com.supersonic.remote.ui.icons.MdiIconRegistry
@@ -27,6 +28,9 @@ class AppContainer(private val app: SupersonicRemoteApp) {
 
     private val _configFlow = MutableStateFlow(loadInitialConfig())
     val configFlow: StateFlow<RemoteConfig> = _configFlow.asStateFlow()
+
+    private val _activeRoomFlow = MutableStateFlow(_configFlow.value.defaultRoom)
+    val activeRoomFlow: StateFlow<String> = _activeRoomFlow.asStateFlow()
 
     @Volatile
     private var currentAllowInsecureTls: Boolean = _configFlow.value.allowInsecureTls
@@ -51,6 +55,10 @@ class AppContainer(private val app: SupersonicRemoteApp) {
     var ledController: LedController = LedController(haRepository, maRepository, appScope)
         private set
 
+    @Volatile
+    var statusBarBridge: StatusBarBridge = createStatusBarBridge()
+        private set
+
     private val networkMonitor = NetworkMonitor(app) {
         haRepository.reconnectNow()
         maRepository.reconnectNow()
@@ -58,6 +66,7 @@ class AppContainer(private val app: SupersonicRemoteApp) {
 
     init {
         connectWithConfig(_configFlow.value)
+        statusBarBridge.start()
         networkMonitor.start()
     }
 
@@ -89,12 +98,27 @@ class AppContainer(private val app: SupersonicRemoteApp) {
             },
         )
 
+    private fun createStatusBarBridge(): StatusBarBridge =
+        StatusBarBridge(
+            context = app,
+            configFlow = configFlow,
+            haRepository = haRepository,
+            maRepository = maRepository,
+            activeRoomFlow = activeRoomFlow,
+            scope = appScope,
+        )
+
+    fun setActiveRoomTitle(title: String) {
+        _activeRoomFlow.value = title
+    }
+
     fun applyConfig(newConfig: RemoteConfig, rebuildNetwork: Boolean = false) {
         configStore.save(newConfig)
         _configFlow.value = newConfig
 
         if (rebuildNetwork || newConfig.allowInsecureTls != currentAllowInsecureTls) {
             currentAllowInsecureTls = newConfig.allowInsecureTls
+            statusBarBridge.stop()
             ledController.stop()
             haRepository.close()
             maRepository.close()
@@ -103,6 +127,8 @@ class AppContainer(private val app: SupersonicRemoteApp) {
             haRepository = createHaRepository(wsOkHttpClient)
             maRepository = createMaRepository(wsOkHttpClient)
             ledController = LedController(haRepository, maRepository, appScope)
+            statusBarBridge = createStatusBarBridge()
+            statusBarBridge.start()
         }
         connectWithConfig(newConfig)
     }

@@ -11,3 +11,263 @@ index c21deea3..28c5bb88 100644
  
              loadIntegerSetting(stmt, Settings.Global.WIFI_SLEEP_POLICY,
                      R.integer.def_wifi_sleep_policy);
+diff --git a/packages/SystemUI/res/layout/signal_cluster_view.xml b/packages/SystemUI/res/layout/signal_cluster_view.xml
+index 2b9cef91..520e4d2d 100644
+--- a/packages/SystemUI/res/layout/signal_cluster_view.xml
++++ b/packages/SystemUI/res/layout/signal_cluster_view.xml
+@@ -29,7 +29,6 @@
+         android:id="@+id/wifi_combo"
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
+-        android:layout_marginEnd="-6dp"
+         >
+         <ImageView
+             android:id="@+id/wifi_signal"
+@@ -65,6 +64,7 @@
+     <FrameLayout
+         android:layout_height="wrap_content"
+         android:layout_width="wrap_content"
++        android:visibility="gone"
+         >
+         <View
+             android:layout_height="6dp"
+diff --git a/packages/SystemUI/res/layout/status_bar.xml b/packages/SystemUI/res/layout/status_bar.xml
+index eb669083..280ea84e 100644
+--- a/packages/SystemUI/res/layout/status_bar.xml
++++ b/packages/SystemUI/res/layout/status_bar.xml
+@@ -64,11 +64,26 @@
+                 />
+ 
+             <com.android.systemui.statusbar.phone.IconMerger android:id="@+id/notificationIcons"
+-                android:layout_width="match_parent"
++                android:layout_width="wrap_content"
+                 android:layout_height="match_parent"
+                 android:layout_alignParentStart="true"
+                 android:gravity="center_vertical"
+-                android:orientation="horizontal"/>  
++                android:orientation="horizontal"/>
++
++            <TextView
++                android:id="@+id/supersonic_status_text"
++                android:layout_width="0dip"
++                android:layout_height="match_parent"
++                android:layout_weight="1"
++                android:gravity="center_vertical|start"
++                android:paddingEnd="6dip"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textColor="#FFE2E8F0"
++                android:textSize="13sp"
++                android:fontFamily="sans-serif-condensed"
++                android:visibility="gone"
++                />
+         </LinearLayout>
+ 
+         <LinearLayout android:id="@+id/system_icon_area"
+@@ -80,8 +95,51 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="match_parent"
+                 android:gravity="center_vertical"
+-                android:orientation="horizontal"/>    
+-    
++                android:orientation="horizontal"/>
++
++            <LinearLayout
++                android:id="@+id/supersonic_connection_indicators"
++                android:layout_width="wrap_content"
++                android:layout_height="match_parent"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:paddingEnd="4dip"
++                android:visibility="gone">
++
++                <View
++                    android:id="@+id/supersonic_ha_dot"
++                    android:layout_width="7dp"
++                    android:layout_height="7dp"
++                    android:background="@drawable/supersonic_status_dot" />
++
++                <TextView
++                    android:id="@+id/supersonic_ha_label"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:paddingStart="3dp"
++                    android:paddingEnd="6dp"
++                    android:text="@string/supersonic_status_ha"
++                    android:textColor="#FFCBD5E1"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <View
++                    android:id="@+id/supersonic_ma_dot"
++                    android:layout_width="7dp"
++                    android:layout_height="7dp"
++                    android:background="@drawable/supersonic_status_dot" />
++
++                <TextView
++                    android:id="@+id/supersonic_ma_label"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:paddingStart="3dp"
++                    android:text="@string/supersonic_status_ma"
++                    android:textColor="#FFCBD5E1"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++            </LinearLayout>
++
+             <LinearLayout
+                 android:id="@+id/signal_battery_cluster"
+                 android:layout_width="wrap_content"
+diff --git a/packages/SystemUI/res/values/strings.xml b/packages/SystemUI/res/values/strings.xml
+index 906c2de3..b0ccd2b5 100644
+--- a/packages/SystemUI/res/values/strings.xml
++++ b/packages/SystemUI/res/values/strings.xml
+@@ -517,4 +517,8 @@
+ 
+     <!-- Content description of the data connection type DC-HSPA+ for accessibility (not shown on the screen). [CHAR LIMIT=NONE] -->
+     <string name="accessibility_data_connection_DC">DC-HSPA+</string>
++
++    <!-- Supersonic Remote status bar connection indicator labels. Do not translate. -->
++    <string name="supersonic_status_ha" translatable="false">HA</string>
++    <string name="supersonic_status_ma" translatable="false">MA</string>
+ </resources>
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/SignalClusterView.java b/packages/SystemUI/src/com/android/systemui/statusbar/SignalClusterView.java
+index f1c8e015..5e0a1519 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/SignalClusterView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/SignalClusterView.java
+@@ -176,15 +176,8 @@ public class SignalClusterView
+                     (mWifiVisible ? "VISIBLE" : "GONE"),
+                     mWifiStrengthId));
+ 
+-        if (mMobileVisible && !mIsAirplaneMode) {
+-            mMobile.setImageResource(mMobileStrengthId);
+-            mMobileType.setImageResource(mMobileTypeId);
+-
+-            mMobileGroup.setContentDescription(mMobileTypeDescription + " " + mMobileDescription);
+-            mMobileGroup.setVisibility(View.VISIBLE);
+-        } else {
+-            mMobileGroup.setVisibility(View.GONE);
+-        }
++        // Supersonic Remote kiosk has no cellular modem/RIL; keep mobile cluster hidden.
++        mMobileGroup.setVisibility(View.GONE);
+ 
+         if (mIsAirplaneMode) {
+             mAirplane.setImageResource(mAirplaneIconId);
+@@ -193,19 +186,8 @@ public class SignalClusterView
+             mAirplane.setVisibility(View.GONE);
+         }
+ 
+-        if (mMobileVisible && mWifiVisible && mIsAirplaneMode) {
+-            mSpacer.setVisibility(View.INVISIBLE);
+-        } else {
+-            mSpacer.setVisibility(View.GONE);
+-        }
+-
+-        if (DEBUG) Log.d(TAG,
+-                String.format("mobile: %s sig=%d typ=%d",
+-                    (mMobileVisible ? "VISIBLE" : "GONE"),
+-                    mMobileStrengthId, mMobileTypeId));
+-
+-        mMobileType.setVisibility(
+-                !mWifiVisible ? View.VISIBLE : View.GONE);
++        mSpacer.setVisibility(View.GONE);
++        mMobileType.setVisibility(View.GONE);
+     }
+ }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
+index 95ed9ffe..c795a4c9 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBar.java
+@@ -49,6 +49,7 @@ import android.graphics.Point;
+ import android.graphics.PorterDuff;
+ import android.graphics.Rect;
+ import android.graphics.drawable.Drawable;
++import android.graphics.drawable.GradientDrawable;
+ import android.inputmethodservice.InputMethodService;
+ import android.os.Bundle;
+ import android.os.Handler;
+@@ -193,6 +194,16 @@ public class PhoneStatusBar extends BaseStatusBar implements DemoMode {
+     // [+>
+     View mMoreIcon;
+ 
++    // Supersonic Remote status bar integration
++    private static final String ACTION_SUPERSONIC_STATUS_UPDATE =
++            "com.supersonic.remote.ACTION_STATUS_BAR_UPDATE";
++    private static final String ACTION_SUPERSONIC_STATUS_QUERY =
++            "com.supersonic.remote.ACTION_STATUS_BAR_QUERY";
++    private TextView mSupersonicStatusText;
++    private View mSupersonicIndicators;
++    private View mSupersonicHaDot;
++    private View mSupersonicMaDot;
++
+     // expanded notifications
+     NotificationPanelView mNotificationPanel; // the sliding/resizing panel within the notification window
+     ScrollView mScrollView;
+@@ -474,6 +485,10 @@ public class PhoneStatusBar extends BaseStatusBar implements DemoMode {
+         mNotificationIcons = (IconMerger)mStatusBarView.findViewById(R.id.notificationIcons);
+         mMoreIcon = mStatusBarView.findViewById(R.id.moreIcon);
+         mNotificationIcons.setOverflowIndicator(mMoreIcon);
++        mSupersonicStatusText = (TextView) mStatusBarView.findViewById(R.id.supersonic_status_text);
++        mSupersonicIndicators = mStatusBarView.findViewById(R.id.supersonic_connection_indicators);
++        mSupersonicHaDot = mStatusBarView.findViewById(R.id.supersonic_ha_dot);
++        mSupersonicMaDot = mStatusBarView.findViewById(R.id.supersonic_ma_dot);
+         mStatusBarContents = (LinearLayout)mStatusBarView.findViewById(R.id.status_bar_contents);
+         mTickerView = mStatusBarView.findViewById(R.id.ticker);
+ 
+@@ -657,7 +672,9 @@ public class PhoneStatusBar extends BaseStatusBar implements DemoMode {
+         filter.addAction(Intent.ACTION_SCREEN_OFF);
+         filter.addAction(Intent.ACTION_SCREEN_ON);
+         filter.addAction(ACTION_DEMO);
++        filter.addAction(ACTION_SUPERSONIC_STATUS_UPDATE);
+         context.registerReceiver(mBroadcastReceiver, filter);
++        context.sendBroadcast(new Intent(ACTION_SUPERSONIC_STATUS_QUERY));
+ 
+         // listen for USER_SETUP_COMPLETE setting (per-user)
+         resetUserSetupObserver();
+@@ -2506,9 +2523,45 @@ public class PhoneStatusBar extends BaseStatusBar implements DemoMode {
+                     }
+                 }
+             }
++            else if (ACTION_SUPERSONIC_STATUS_UPDATE.equals(action)) {
++                updateSupersonicStatusBar(intent);
++            }
+         }
+     };
+ 
++    private void updateSupersonicStatusBar(Intent intent) {
++        if (mSupersonicStatusText != null) {
++            String statusText = intent.getStringExtra("status_text");
++            if (statusText != null && statusText.length() > 0) {
++                mSupersonicStatusText.setText(statusText);
++                mSupersonicStatusText.setVisibility(View.VISIBLE);
++            } else {
++                mSupersonicStatusText.setText("");
++                mSupersonicStatusText.setVisibility(View.GONE);
++            }
++        }
++        if (mSupersonicIndicators != null) {
++            boolean showIndicators = intent.getBooleanExtra("show_indicators", false);
++            mSupersonicIndicators.setVisibility(showIndicators ? View.VISIBLE : View.GONE);
++        }
++        int defaultColor = 0xFF64748B;
++        setSupersonicDotColor(mSupersonicHaDot, intent.getIntExtra("ha_color", defaultColor));
++        setSupersonicDotColor(mSupersonicMaDot, intent.getIntExtra("ma_color", defaultColor));
++    }
++
++    private void setSupersonicDotColor(View dot, int color) {
++        if (dot == null) return;
++        Drawable bg = dot.getBackground();
++        if (bg == null) return;
++        Drawable mutated = bg.mutate();
++        if (mutated instanceof GradientDrawable) {
++            ((GradientDrawable) mutated).setColor(color);
++        } else {
++            mutated.setColorFilter(color, PorterDuff.Mode.SRC_IN);
++        }
++        dot.setBackground(mutated);
++    }
++
+     // SystemUIService notifies SystemBars of configuration changes, which then calls down here
+     @Override
+     protected void onConfigurationChanged(Configuration newConfig) {

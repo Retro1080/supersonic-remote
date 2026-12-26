@@ -11,13 +11,10 @@ import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.supersonic.ha.HaConnectionState
-import com.supersonic.ma.MaConnectionState
 import com.supersonic.ma.MaUiState
 import com.supersonic.ma.model.MaPlayerState
 import com.supersonic.remote.databinding.ActivityMainBinding
@@ -210,46 +207,15 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         }
-                        binding.connectionIndicators.visibility =
-                            if (cfg.effectiveShowConnectionIndicators) View.VISIBLE else View.GONE
-                    }
-                }
-                launch {
-                    app.haRepository.state.collect { st ->
-                        val colorRes = when (st.connectionState) {
-                            is HaConnectionState.Connected -> R.color.status_connected
-                            is HaConnectionState.Connecting,
-                            is HaConnectionState.Authenticating -> R.color.status_connecting
-                            is HaConnectionState.AuthError,
-                            is HaConnectionState.Error -> R.color.status_error
-                            is HaConnectionState.Disconnected -> R.color.status_disconnected
-                        }
-                        tintDot(binding.haDot, colorRes)
                     }
                 }
                 launch {
                     app.maRepository.state.collect { st ->
-                        val colorRes = when (st.connectionState) {
-                            is MaConnectionState.Connected -> R.color.status_connected
-                            is MaConnectionState.Connecting,
-                            is MaConnectionState.Authenticating -> R.color.status_connecting
-                            is MaConnectionState.AuthError,
-                            is MaConnectionState.Error -> R.color.status_error
-                            is MaConnectionState.Disconnected -> R.color.status_disconnected
-                        }
-                        tintDot(binding.maDot, colorRes)
                         renderMaChrome(st)
                     }
                 }
             }
         }
-    }
-
-    private fun tintDot(view: View, colorRes: Int) {
-        val bg = view.background ?: return
-        val wrapped = DrawableCompat.wrap(bg.mutate())
-        DrawableCompat.setTint(wrapped, ContextCompat.getColor(this, colorRes))
-        view.background = wrapped
     }
 
     private fun renderMaChrome(st: MaUiState) {
