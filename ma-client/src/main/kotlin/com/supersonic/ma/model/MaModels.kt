@@ -121,7 +121,7 @@ data class MaPlayer(
         get() = displayName.ifBlank { playerId }
 
     val isGroupedLeader: Boolean
-        get() = (groupMembers?.size ?: 0) > 1
+        get() = type == "group" || (groupMembers?.size ?: 0) > 1
 
     val effectiveVolume: Float
         get() = if (isGroupedLeader) {

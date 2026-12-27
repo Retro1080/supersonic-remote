@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.supersonic.ma.MaConnectionState
 import com.supersonic.ma.MaUiState
+import com.supersonic.ma.model.MaPlayer
 import com.supersonic.ma.model.MaPlayerState
 import com.supersonic.ma.model.MaQueueItem
 import com.supersonic.ma.model.MaRepeatMode
@@ -37,6 +38,8 @@ class MaPlayerFragment : Fragment() {
     private var userSeeking = false
     private var userAdjustingVolume = false
     private var latestState: MaUiState = MaUiState()
+    private val memberRowViews = LinkedHashMap<String, MemberVolumeRow>()
+    private val activeMemberSliders = mutableSetOf<String>()
 
     private lateinit var queueAdapter: QueueAdapter
 
@@ -65,14 +68,21 @@ class MaPlayerFragment : Fragment() {
         binding.btnRepeat.typeface = tf
         binding.btnFavorite.typeface = tf
         binding.btnMute.typeface = tf
+        binding.btnGroupVolumes.typeface = tf
 
         binding.btnPrev.text = app.mdiIcons.glyphFor("skip-previous")
         binding.btnNext.text = app.mdiIcons.glyphFor("skip-next")
         binding.btnShuffle.text = app.mdiIcons.glyphFor("shuffle")
+        binding.btnGroupVolumes.text = app.mdiIcons.glyphFor("speaker-multiple")
 
         binding.segNowPlaying.setOnClickListener { setShowingQueue(false) }
         binding.segQueue.setOnClickListener { setShowingQueue(true) }
         binding.playerSelectorPill.setOnClickListener { MaPlayerPickerDialog.show(parentFragmentManager) }
+        binding.btnGroupVolumes.setOnClickListener {
+            binding.nowPlayingPanel.post {
+                binding.nowPlayingPanel.smoothScrollTo(0, binding.groupMembersSection.top)
+            }
+        }
 
         binding.btnPlayPause.setOnClickListener { lifecycleScope.launch { app.maRepository.playPause() } }
         binding.btnPrev.setOnClickListener { lifecycleScope.launch { app.maRepository.previous() } }
@@ -219,11 +229,19 @@ class MaPlayerFragment : Fragment() {
             binding.btnMute.text = app.mdiIcons.glyphFor("volume-high")
             binding.btnRepeat.text = app.mdiIcons.glyphFor("repeat")
             binding.btnFavorite.text = app.mdiIcons.glyphFor("heart-outline")
+            renderGroupMemberVolumes(emptyList())
             queueAdapter.submit(emptyList(), null)
             return
         }
 
-        val groupSuffix = if (player.isGroupedLeader) " (+${(player.groupMembers?.size ?: 1) - 1})" else ""
+        val groupMembers = st.selectedGroupMembers
+        val groupSuffix = if (groupMembers.isNotEmpty()) {
+            " (${groupMembers.size})"
+        } else if (player.isGroupedLeader) {
+            " (+${(player.groupMembers?.size ?: 1) - 1})"
+        } else {
+            ""
+        }
         binding.playerSelectorPill.text = "${player.label}$groupSuffix · ${player.effectiveVolume.toInt()}%"
 
         val currentItem = queue?.currentItem
@@ -272,8 +290,81 @@ class MaPlayerFragment : Fragment() {
             binding.volumeLabel.text = "$vol%"
         }
 
+        renderGroupMemberVolumes(groupMembers)
         updateElapsedDisplay(st)
         queueAdapter.submit(st.activeQueueItems, currentItem?.queueItemId)
+    }
+
+    private fun renderGroupMemberVolumes(members: List<MaPlayer>) {
+        if (members.isEmpty()) {
+            binding.btnGroupVolumes.visibility = View.GONE
+            binding.groupMembersSection.visibility = View.GONE
+            if (memberRowViews.isNotEmpty()) {
+                binding.groupMembersContainer.removeAllViews()
+                memberRowViews.clear()
+                activeMemberSliders.clear()
+            }
+            return
+        }
+
+        binding.btnGroupVolumes.visibility = View.VISIBLE
+        binding.groupMembersSection.visibility = View.VISIBLE
+
+        val memberIds = members.map { it.playerId }
+        if (memberRowViews.keys.toList() != memberIds) {
+            binding.groupMembersContainer.removeAllViews()
+            memberRowViews.clear()
+            activeMemberSliders.retainAll(memberIds.toSet())
+            val inflater = LayoutInflater.from(requireContext())
+            for (member in members) {
+                val rowView = inflater.inflate(
+                    R.layout.item_ma_group_member_volume,
+                    binding.groupMembersContainer,
+                    false,
+                )
+                val row = MemberVolumeRow(rowView, app.mdiIcons.typeface)
+                val pid = member.playerId
+                row.muteBtn.setOnClickListener {
+                    lifecycleScope.launch { app.maRepository.toggleIndividualMute(pid) }
+                }
+                row.seekBar.setOnSeekBarChangeListener(
+                    object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                            if (fromUser) row.volumeLabel.text = "$progress%"
+                        }
+
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                            activeMemberSliders.add(pid)
+                        }
+
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                            activeMemberSliders.remove(pid)
+                            val vol = seekBar?.progress ?: 0
+                            lifecycleScope.launch { app.maRepository.setIndividualPlayerVolume(pid, vol) }
+                        }
+                    },
+                )
+                binding.groupMembersContainer.addView(rowView)
+                memberRowViews[pid] = row
+            }
+        }
+
+        val ctx = requireContext()
+        for (member in members) {
+            val row = memberRowViews[member.playerId] ?: continue
+            row.root.alpha = if (member.available) 1f else 0.5f
+            row.name.text = member.label
+            val isMuted = member.volumeMuted == true
+            row.muteBtn.text = app.mdiIcons.glyphFor(if (isMuted) "volume-off" else "volume-high")
+            row.muteBtn.setTextColor(
+                ContextCompat.getColor(ctx, if (isMuted) R.color.danger else R.color.text_secondary),
+            )
+            if (!activeMemberSliders.contains(member.playerId)) {
+                val vol = (member.volumeLevel ?: 0f).toInt().coerceIn(0, 100)
+                row.seekBar.progress = vol
+                row.volumeLabel.text = "$vol%"
+            }
+        }
     }
 
     private fun updateElapsedDisplay(st: MaUiState) {
@@ -324,7 +415,20 @@ class MaPlayerFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         tickHandler.removeCallbacks(progressTicker)
+        memberRowViews.clear()
+        activeMemberSliders.clear()
         _binding = null
+    }
+
+    private class MemberVolumeRow(val root: View, iconTypeface: android.graphics.Typeface) {
+        val name: TextView = root.findViewById(R.id.memberName)
+        val volumeLabel: TextView = root.findViewById(R.id.memberVolumeLabel)
+        val muteBtn: TextView = root.findViewById(R.id.memberMuteBtn)
+        val seekBar: SeekBar = root.findViewById(R.id.memberVolumeSeekBar)
+
+        init {
+            muteBtn.typeface = iconTypeface
+        }
     }
 
     private class QueueAdapter(

@@ -32,6 +32,7 @@ data class MaUiState(
     val connectionState: MaConnectionState = MaConnectionState.Disconnected,
     val serverInfo: MaServerInfo? = null,
     val players: List<MaPlayer> = emptyList(),
+    val allPlayers: Map<String, MaPlayer> = emptyMap(),
     val queues: Map<String, MaQueue> = emptyMap(),
     val activePlayerId: String? = null,
     val activeQueueItems: List<MaQueueItem> = emptyList(),
@@ -48,6 +49,32 @@ data class MaUiState(
             val player = selectedPlayer ?: return null
             val groupId = player.activeGroup?.takeIf { it.isNotBlank() }
             return (groupId?.let { queues[it] }) ?: queues[player.playerId]
+        }
+
+    /** Individual member speakers when the selected player is a group or syncgroup. */
+    val selectedGroupMembers: List<MaPlayer>
+        get() {
+            val player = selectedPlayer ?: return emptyList()
+            val leader = when {
+                !player.groupMembers.isNullOrEmpty() &&
+                    (player.type == "group" || player.groupMembers.size > 1) -> player
+                !player.activeGroup.isNullOrBlank() -> allPlayers[player.activeGroup] ?: player
+                !player.syncedTo.isNullOrBlank() -> allPlayers[player.syncedTo] ?: player
+                else -> player
+            }
+            val memberIds = LinkedHashSet<String>()
+            leader.groupMembers?.let { memberIds.addAll(it) }
+            allPlayers.values
+                .filter { it.syncedTo == leader.playerId }
+                .forEach { memberIds.add(it.playerId) }
+            if (leader.type == "group") {
+                memberIds.remove(leader.playerId)
+            }
+            if (memberIds.isEmpty()) return emptyList()
+            if (leader.type != "group" && memberIds.size <= 1) return emptyList()
+            return memberIds
+                .mapNotNull { allPlayers[it] }
+                .sortedBy { it.label.lowercase() }
         }
 
     fun resolveArtworkUrl(item: MaMediaItem?, size: Int = MaImageResolver.DEFAULT_SIZE_PX): String? {
@@ -223,6 +250,7 @@ class MaRepository(
         _state.update {
             it.copy(
                 players = visible,
+                allPlayers = rawPlayers,
                 queues = if (queuesRes.isSuccess) queueMap else it.queues,
                 activePlayerId = chosenId,
                 lastError = playersRes.exceptionOrNull()?.message,
@@ -316,6 +344,24 @@ class MaRepository(
             client.sendRequest(MaRequests.setGroupMute(player.playerId, nextMuted)).map {}
         } else {
             client.sendRequest(MaRequests.setMute(player.playerId, nextMuted)).map {}
+        }
+    }
+
+    /** Always sets an individual speaker's own volume, even if it is a syncgroup leader. */
+    suspend fun setIndividualPlayerVolume(playerId: String, level: Int): Result<Unit> {
+        val player = rawPlayers[playerId]
+        val clamped = level.coerceIn(0, 100)
+        return client.sendRequest(MaRequests.setVolume(playerId, clamped)).map {
+            player?.let { p -> applyPlayerUpdate(p.copy(volumeLevel = clamped.toFloat())) }
+        }
+    }
+
+    /** Always toggles an individual speaker's own mute state, even if it is a syncgroup leader. */
+    suspend fun toggleIndividualMute(playerId: String): Result<Unit> {
+        val player = rawPlayers[playerId] ?: return Result.failure(MaRpcException("Unknown player"))
+        val nextMuted = !(player.volumeMuted ?: false)
+        return client.sendRequest(MaRequests.setMute(playerId, nextMuted)).map {
+            applyPlayerUpdate(player.copy(volumeMuted = nextMuted))
         }
     }
 
@@ -433,6 +479,7 @@ class MaRepository(
                 _state.update {
                     it.copy(
                         players = visible,
+                        allPlayers = rawPlayers,
                         activePlayerId = pickActivePlayerId(visible, it.activePlayerId),
                     )
                 }
@@ -469,6 +516,7 @@ class MaRepository(
         _state.update {
             it.copy(
                 players = visible,
+                allPlayers = rawPlayers,
                 activePlayerId = pickActivePlayerId(visible, it.activePlayerId),
             )
         }
