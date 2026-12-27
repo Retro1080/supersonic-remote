@@ -197,16 +197,28 @@ class MainActivity : AppCompatActivity() {
         updateMiniPlayerVisibility(app.maRepository.state.value)
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateKeepScreenOn(app.getCurrentConfig().keepScreenOn)
+    }
+
+    private fun updateKeepScreenOn(keepScreenOn: Boolean) {
+        val daydreamEnabled = runCatching {
+            Settings.Secure.getInt(contentResolver, "screensaver_enabled", 0) == 1
+        }.getOrDefault(false)
+        if (keepScreenOn && !daydreamEnabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     app.configFlow.collect { cfg ->
-                        if (cfg.keepScreenOn) {
-                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        } else {
-                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        }
+                        updateKeepScreenOn(cfg.keepScreenOn)
                     }
                 }
                 launch {

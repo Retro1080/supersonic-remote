@@ -67,6 +67,28 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.settings.ScreensaverSettingsActivity"
+            android:exported="true"
+            android:label="@string/screensaver_settings_title"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".dream.SupersonicDreamService"
+            android:exported="true"
+            android:icon="@drawable/ic_app_launcher"
+            android:label="@string/screensaver_title"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.dream"
+                android:resource="@xml/supersonic_dream_info" />
+        </service>
+
     </application>
 
 </manifest>

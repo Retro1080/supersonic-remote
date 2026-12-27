@@ -17,6 +17,9 @@ data class RemoteConfig(
     val ledMode: String = LED_MODE_ENTITY,
     val ledAlertEntity: String = "",
     val showConnectionIndicators: Boolean? = null,
+    val screensaverMode: String = SCREENSAVER_MODE_AUTO,
+    val screensaverWeatherEntity: String = "",
+    val screensaverDimScreen: Boolean = true,
     val keepScreenOn: Boolean = true,
     val favoriteEntityIds: Set<String> = emptySet(),
 ) {
@@ -35,5 +38,10 @@ data class RemoteConfig(
     companion object {
         const val LED_MODE_ENTITY = "entity"
         const val LED_MODE_CONNECTION = "connection"
+
+        const val SCREENSAVER_MODE_AUTO = "auto"
+        const val SCREENSAVER_MODE_WEATHER = "weather"
+        const val SCREENSAVER_MODE_MUSIC = "music"
+        const val SCREENSAVER_MODE_CLOCK = "clock"
     }
 }

@@ -202,7 +202,7 @@ index 5b24ac8..7dd760d 100755
  PRODUCT_NAME := htc_supersonic
  PRODUCT_DEVICE := supersonic
 diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
-index 9d2b7e9..4a392b8 100755
+index 9d2b7e9..4e9a1be 100755
 --- a/overlay/frameworks/base/core/res/res/values/config.xml
 +++ b/overlay/frameworks/base/core/res/res/values/config.xml
 @@ -134,10 +134,6 @@
@@ -268,6 +268,15 @@ index 9d2b7e9..4a392b8 100755
  
      <!-- Boolean indicating whether the wifi chipset has background scan support -->
      <bool translatable="false" name="config_wifi_background_scan_support">true</bool>
+@@ -222,4 +204,8 @@
+     If false, Content-disposition fragments are ignored -->
+     <bool name="config_mms_content_disposition_support">false</bool>
+ 
++    <!-- Supersonic Remote Daydream (screensaver) defaults -->
++    <bool name="config_dreamsActivatedOnSleepByDefault">true</bool>
++    <string name="config_dreamsDefaultComponent" translatable="false">com.supersonic.remote/com.supersonic.remote.dream.SupersonicDreamService</string>
++
+ </resources>
 diff --git a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
 index 2373d3f..aaebdf3 100755
 --- a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
