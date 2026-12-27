@@ -16,7 +16,9 @@
     <string name="notification_led_settings_title">Notification LED</string>
     <string name="screensaver_title">Supersonic Screensaver</string>
     <string name="screensaver_settings_title">Screensaver Settings</string>
+    <string name="updates_settings_title">Updates</string>
     <string name="settings_import_sd">Import /sdcard/remote_config.json</string>
+    <string name="settings_export_sd">Export /sdcard/remote_config.json</string>
     <string name="settings_save">Save &amp; Reconnect</string>
     <string name="settings_cancel">Cancel</string>
     <string name="settings_ma_login">Sign in &amp; Get Token</string>

@@ -37,6 +37,16 @@
             android:textColor="@color/accent_ha"
             android:textSize="11sp" />
 
+        <Button
+            android:id="@+id/btnExportSd"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_chip"
+            android:text="@string/settings_export_sd"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

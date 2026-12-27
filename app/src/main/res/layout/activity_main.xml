@@ -68,6 +68,41 @@
             android:layout_height="1dp"
             android:background="@color/divider" />
 
+        <!-- Subtle OTA Update Banner -->
+        <LinearLayout
+            android:id="@+id/otaUpdateBanner"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:background="@color/bg_card_active"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="10dp"
+            android:paddingRight="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/otaBannerText"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:singleLine="true"
+                android:textColor="@color/accent_ha"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/otaBannerDismiss"
+                android:layout_width="32dp"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp" />
+        </LinearLayout>
+
         <!-- Fragment Host -->
         <FrameLayout
             android:id="@+id/fragmentContainer"

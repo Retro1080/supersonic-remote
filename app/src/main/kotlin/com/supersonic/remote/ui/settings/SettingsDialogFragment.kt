@@ -53,6 +53,17 @@ class SettingsDialogFragment : DialogFragment() {
             )
         }
 
+        binding.btnExportSd.setOnClickListener {
+            app.configStore.exportToSdCard(app.getCurrentConfig()).fold(
+                onSuccess = { path ->
+                    Toast.makeText(requireContext(), "Exported $path", Toast.LENGTH_SHORT).show()
+                },
+                onFailure = { err ->
+                    Toast.makeText(requireContext(), "Export failed: ${err.message}", Toast.LENGTH_LONG).show()
+                },
+            )
+        }
+
         binding.btnMaLogin.setOnClickListener {
             val maUrl = binding.inputMaUrl.text?.toString().orEmpty()
             val user = binding.inputMaUser.text?.toString().orEmpty()
@@ -81,22 +92,17 @@ class SettingsDialogFragment : DialogFragment() {
         binding.btnSettingsCancel.setOnClickListener { dismiss() }
         binding.btnSettingsSave.setOnClickListener {
             val current = app.getCurrentConfig()
-            val next = RemoteConfig(
+            val next = current.copy(
                 haUrl = binding.inputHaUrl.text?.toString()?.trim().orEmpty(),
                 haToken = binding.inputHaToken.text?.toString()?.trim().orEmpty(),
                 haDashboard = binding.inputHaDashboard.text?.toString()?.trim().orEmpty(),
-                defaultRoom = current.defaultRoom,
                 maUrl = binding.inputMaUrl.text?.toString()?.trim().orEmpty(),
                 maToken = binding.inputMaToken.text?.toString()?.trim().orEmpty(),
                 maUsername = binding.inputMaUser.text?.toString()?.trim().orEmpty(),
                 maPassword = binding.inputMaPass.text?.toString().orEmpty(),
-                defaultPlayerId = current.defaultPlayerId,
                 allowInsecureTls = binding.checkAllowInsecureTls.isChecked,
-                ledMode = current.ledMode,
                 ledAlertEntity = binding.inputLedEntity.text?.toString()?.trim().orEmpty(),
-                showConnectionIndicators = current.showConnectionIndicators,
                 keepScreenOn = binding.checkKeepScreenOn.isChecked,
-                favoriteEntityIds = current.favoriteEntityIds,
             )
             app.applyConfig(next, rebuildNetwork = next.allowInsecureTls != current.allowInsecureTls)
             Toast.makeText(requireContext(), "Saved & reconnecting", Toast.LENGTH_SHORT).show()

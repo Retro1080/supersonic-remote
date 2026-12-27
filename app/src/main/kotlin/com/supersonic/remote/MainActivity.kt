@@ -23,6 +23,7 @@ import com.supersonic.remote.ui.ma.MaLibraryFragment
 import com.supersonic.remote.ui.ma.MaPlayerFragment
 import com.supersonic.remote.ui.ma.MaPlayerPickerDialog
 import com.supersonic.remote.ui.settings.RemoteSettingsActivity
+import com.supersonic.remote.ui.settings.UpdatesActivity
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -164,6 +165,12 @@ class MainActivity : AppCompatActivity() {
         binding.miniNext.setOnClickListener {
             lifecycleScope.launch { app.maRepository.next() }
         }
+        binding.otaBannerText.setOnClickListener {
+            startActivity(Intent(this, UpdatesActivity::class.java))
+        }
+        binding.otaBannerDismiss.setOnClickListener {
+            app.otaManager.dismissBannerForCurrentAvailable()
+        }
     }
 
     private fun selectTab(tab: Int) {
@@ -224,6 +231,20 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     app.maRepository.state.collect { st ->
                         renderMaChrome(st)
+                    }
+                }
+                launch {
+                    app.otaManager.state.collect { ota ->
+                        if (ota.shouldShowBanner) {
+                            val parts = buildList {
+                                if (ota.hasAppUpdate) add("App ${ota.appRelease?.tagName}")
+                                if (ota.hasRomUpdate) add("ROM ${ota.romRelease?.tagName}")
+                            }
+                            binding.otaBannerText.text = "Update available: ${parts.joinToString(" · ")}  →"
+                            binding.otaUpdateBanner.visibility = View.VISIBLE
+                        } else {
+                            binding.otaUpdateBanner.visibility = View.GONE
+                        }
                     }
                 }
             }

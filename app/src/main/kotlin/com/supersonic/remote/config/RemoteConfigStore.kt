@@ -5,6 +5,7 @@ import android.os.Environment
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 
 class RemoteConfigStore(context: Context) {
     private val appContext = context.applicationContext
@@ -13,6 +14,12 @@ class RemoteConfigStore(context: Context) {
         ignoreUnknownKeys = true
         isLenient = true
         encodeDefaults = true
+    }
+    private val prettyJson = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        encodeDefaults = true
+        prettyPrint = true
     }
 
     fun load(): RemoteConfig {
@@ -52,6 +59,47 @@ class RemoteConfigStore(context: Context) {
             val parsed = json.decodeFromString<RemoteConfig>(content)
             save(parsed)
             parsed to existing.absolutePath
+        }
+    }
+
+    fun exportToSdCard(config: RemoteConfig = load()): Result<String> {
+        val candidateDirs = buildList {
+            add(File("/sdcard"))
+            runCatching {
+                @Suppress("DEPRECATION")
+                add(Environment.getExternalStorageDirectory())
+            }
+            runCatching {
+                appContext.getExternalFilesDir(null)?.let { add(it) }
+            }
+        }
+        val targetDir = candidateDirs.firstOrNull { dir ->
+            runCatching { (dir.exists() || dir.mkdirs()) && dir.isDirectory && dir.canWrite() }
+                .getOrDefault(false)
+        } ?: return Result.failure(
+            IllegalStateException("No writable SD card directory found for $CONFIG_FILENAME"),
+        )
+
+        return runCatching {
+            val encoded = prettyJson.encodeToString(config)
+            val bytes = encoded.toByteArray(Charsets.UTF_8)
+            val tmp = File(targetDir, "$CONFIG_FILENAME.tmp")
+            val dest = File(targetDir, CONFIG_FILENAME)
+            FileOutputStream(tmp).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
+            // Verify tmp decodes cleanly before replacing the existing config.
+            json.decodeFromString<RemoteConfig>(tmp.readText(Charsets.UTF_8))
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+            check(dest.exists() && dest.length() > 0L) {
+                "Backup file verification failed at ${dest.absolutePath}"
+            }
+            dest.absolutePath
         }
     }
 

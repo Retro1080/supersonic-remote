@@ -40,7 +40,19 @@ Output APK: `app/build/outputs/apk/debug/app-debug.apk`
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    adb push remote_config.json /sdcard/remote_config.json
    ```
-3. On first launch (when no saved config exists), the app automatically imports `/sdcard/remote_config.json`. You can also import or edit credentials anytime via the gear button in the top bar (including an in-app MA **Sign in & Get Token** button).
+3. On first launch (when no saved config exists), the app automatically imports `/sdcard/remote_config.json`. You can also import, export, or edit credentials anytime via the gear button in the top bar (including an in-app MA **Sign in & Get Token** button).
+
+## OTA Updates (App + ROM)
+
+`SupersonicRemote` checks `https://api.github.com/repos/Retro1080/supersonic-remote/releases?per_page=20` directly (via **Settings → System → Updates** or daily automatic Wi-Fi checks) using independent tag namespaces so app releases never hide ROM releases:
+
+- **App OTAs (`vX.Y.Z`, automated via `.github/workflows/release.yml`):**
+  - Tag pushes matching `v*` run tests, lint, build a signed `SupersonicRemote.apk` (using the `RELEASE_KEYSTORE_BASE64` secret), attach `SupersonicRemote.apk.sha256`, and publish a GitHub Release.
+  - On the device, the app verifies both SHA-256 and matching APK signing certificate, atomically replaces `/system/priv-app/SupersonicRemote.apk` via `su`, clears Dalvik cache entries, and performs a soft reboot (`setprop ctl.restart zygote`). Falls back to Android's package installer if `su` fails.
+- **ROM OTAs (`rom-YYYYMMDD`, manual):**
+  - Built locally in Docker and uploaded to a GitHub Release with `ev_supersonic_remote-4.4.4-ota.zip` and `.sha256`.
+  - On the device, the app checks free space, verifies SHA-256, **dumps current connection settings to `/sdcard/remote_config.json`**, writes `/cache/recovery/openrecoveryscript`, and reboots into TWRP to flash automatically.
+  - Version comparisons use `ro.supersonic.rom_version` (falling back to `ro.build.date.utc` on older builds).
 
 ## What to Test on Hardware
 

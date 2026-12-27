@@ -9,21 +9,48 @@ android {
     compileSdk = 34
     buildToolsVersion = "34.0.0"
 
+    val appVersionName = System.getenv("APP_VERSION_NAME")
+        ?.trim()
+        ?.removePrefix("v")
+        ?.removePrefix("V")
+        ?.takeIf { it.isNotEmpty() }
+        ?: "0.2.0"
+
+    val computedVersionCode = Regex("""^(\d+)\.(\d+)\.(\d+)""")
+        .find(appVersionName)
+        ?.let { m ->
+            val maj = m.groupValues[1].toIntOrNull() ?: 0
+            val min = m.groupValues[2].toIntOrNull() ?: 0
+            val pat = m.groupValues[3].toIntOrNull() ?: 0
+            maj * 10000 + min * 100 + pat
+        }
+        ?: 1
+
+    val appVersionCode = System.getenv("APP_VERSION_CODE")
+        ?.trim()
+        ?.toIntOrNull()
+        ?.takeIf { it > 0 }
+        ?: computedVersionCode.coerceAtLeast(1)
+
     defaultConfig {
         applicationId = "com.supersonic.remote"
         minSdk = 19
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         multiDexEnabled = true
     }
 
     signingConfigs {
         create("release") {
-            storeFile = file("../keystore/supersonic-release.jks")
-            storePassword = "supersonic"
-            keyAlias = "supersonic"
-            keyPassword = "supersonic"
+            val storePath = System.getenv("RELEASE_KEYSTORE_PATH")
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: "../keystore/supersonic-release.jks"
+            storeFile = file(storePath)
+            storePassword = System.getenv("RELEASE_STORE_PASSWORD")?.takeIf { it.isNotEmpty() } ?: "supersonic"
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS")?.takeIf { it.isNotEmpty() } ?: "supersonic"
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: "supersonic"
             enableV1Signing = true
             enableV2Signing = true
         }
@@ -86,4 +113,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
     implementation("com.google.android.material:material:1.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -20,6 +20,8 @@ data class RemoteConfig(
     val screensaverMode: String = SCREENSAVER_MODE_AUTO,
     val screensaverWeatherEntity: String = "",
     val screensaverDimScreen: Boolean = true,
+    val otaRepo: String = DEFAULT_OTA_REPO,
+    val otaAutoCheck: Boolean = true,
     val keepScreenOn: Boolean = true,
     val favoriteEntityIds: Set<String> = emptySet(),
 ) {
@@ -43,5 +45,7 @@ data class RemoteConfig(
         const val SCREENSAVER_MODE_WEATHER = "weather"
         const val SCREENSAVER_MODE_MUSIC = "music"
         const val SCREENSAVER_MODE_CLOCK = "clock"
+
+        const val DEFAULT_OTA_REPO = "Retro1080/supersonic-remote"
     }
 }

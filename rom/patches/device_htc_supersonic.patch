@@ -24,7 +24,7 @@ index 7b2a9df..620e97d 100644
  
  # # cat /proc/mtd
 diff --git a/ev.mk b/ev.mk
-index 8875c98..7f1a505 100644
+index 8875c98..1de64d0 100644
 --- a/ev.mk
 +++ b/ev.mk
 @@ -1,8 +1,8 @@
@@ -39,7 +39,7 @@ index 8875c98..7f1a505 100644
  
  #
  # Setup device specific product configuration.
-@@ -12,12 +12,19 @@ PRODUCT_BRAND := sprint
+@@ -12,12 +12,21 @@ PRODUCT_BRAND := sprint
  PRODUCT_DEVICE := supersonic
  PRODUCT_MODEL := PC36100
  PRODUCT_MANUFACTURER := HTC
@@ -53,10 +53,12 @@ index 8875c98..7f1a505 100644
 +PRODUCT_VERSION_MINOR = 4
 +PRODUCT_VERSION_MAINTENANCE = 4
 +ROM_VERSION := $(TARGET_PRODUCT)-$(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR).$(PRODUCT_VERSION_MAINTENANCE)-$(PRODUCT_CODENAME)
++SUPERSONIC_ROM_VERSION ?= $(shell date -u +%Y%m%d)
  
 -PRODUCT_MOTD :="\n\n\n--------------------MESSAGE---------------------\nThank you for choosing Evervolv for your Evo 4G\nPlease visit us at \#evervolv on irc.freenode.net\nFollow @preludedrew for the latest Evervolv updates\nGet the latest rom at evervolv.com\n------------------------------------------------\n"
 +PRODUCT_PROPERTY_OVERRIDES += \
-+    ro.build.romversion=$(ROM_VERSION)
++    ro.build.romversion=$(ROM_VERSION) \
++    ro.supersonic.rom_version=$(SUPERSONIC_ROM_VERSION)
 +
 +PRODUCT_MOTD :="\n\n\n--------------------MESSAGE---------------------\nSupersonicRemote Kiosk ROM (Evervolv KitKat 4.4.4)\n------------------------------------------------\n"
  

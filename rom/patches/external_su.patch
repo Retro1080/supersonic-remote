@@ -1,0 +1,78 @@
+diff --git a/Android.mk b/Android.mk
+index 723d48c..d787fbb 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -23,8 +23,8 @@ LOCAL_MODULE_TAGS := eng debug
+ LOCAL_FORCE_STATIC_EXECUTABLE := true
+ LOCAL_CFLAGS := -DSQLITE_OMIT_LOAD_EXTENSION
+ LOCAL_CFLAGS += -DSUPERUSER_EMBEDDED
+-LOCAL_CFLAGS += -DREQUESTOR=\"com.evervolv.toolbox\"
+-LOCAL_CFLAGS += -DREQUESTOR_PREFIX=\"com.evervolv.toolbox.superuser\"
++LOCAL_CFLAGS += -DREQUESTOR=\"com.supersonic.remote\"
++LOCAL_CFLAGS += -DREQUESTOR_PREFIX=\"com.supersonic.remote\"
+ 
+ include $(BUILD_EXECUTABLE)
+ 
+diff --git a/su.c b/su.c
+index 55e54a6..41204da 100644
+--- a/su.c
++++ b/su.c
+@@ -445,7 +445,7 @@ static void usage(int status) {
+ static __attribute__ ((noreturn)) void deny(struct su_context *ctx) {
+     char *cmd = get_command(&ctx->to);
+ 
+-    int send_to_app = 1;
++    int send_to_app = 0;
+ 
+     // no need to log if called by root
+     if (ctx->from.uid == AID_ROOT)
+@@ -468,7 +468,7 @@ static __attribute__ ((noreturn)) void allow(struct su_context *ctx) {
+     int argc, err;
+ 
+     umask(ctx->umask);
+-    int send_to_app = 1;
++    int send_to_app = 0;
+ 
+     // no need to log if called by root
+     if (ctx->from.uid == AID_ROOT)
+@@ -776,13 +776,9 @@ int su_main(int argc, char *argv[], int need_client) {
+     }
+ 
+     if (need_client) {
+-        // attempt to use the daemon client if not root,
+-        // or this is api 18 and adb shell (/data is not readable even as root)
+-        // or just always use it on API 19+ (ART)
+-        if ((geteuid() != AID_ROOT && getuid() != AID_ROOT) ||
+-            (get_api_version() >= 18 && getuid() == AID_SHELL) ||
+-            get_api_version() >= 19) {
+-            // attempt to connect to daemon...
++        // Use direct setuid execution on the 2.6.38.8 kernel whenever euid or uid is root
++        // (no su daemon is started in init.supersonic.rc).
++        if (geteuid() != AID_ROOT && getuid() != AID_ROOT) {
+             LOGD("starting daemon client %d %d", getuid(), geteuid());
+             return connect_daemon(argc, argv);
+         }
+@@ -828,8 +824,8 @@ int su_main(int argc, char *argv[], int need_client) {
+     user_init(&ctx);
+ 
+     // the latter two are necessary for stock ROMs like note 2 which do dumb things with su, or crash otherwise
+-    if (ctx.from.uid == AID_ROOT) {
+-        LOGD("Allowing root/system/radio.");
++    if (ctx.from.uid == AID_ROOT || ctx.from.uid == AID_SHELL) {
++        LOGD("Allowing root/shell.");
+         allow(&ctx);
+     }
+ 
+@@ -861,12 +857,6 @@ int su_main(int argc, char *argv[], int need_client) {
+         deny(&ctx);
+     }
+ 
+-    // autogrant shell at this point
+-    if (ctx.from.uid == AID_SHELL) {
+-        LOGD("Allowing shell.");
+-        allow(&ctx);
+-    }
+-
+     // deny if this is a non owner request and owner mode only
+     if (ctx.user.multiuser_mode == MULTIUSER_MODE_OWNER_ONLY && ctx.user.android_user_id != 0) {
+         deny(&ctx);

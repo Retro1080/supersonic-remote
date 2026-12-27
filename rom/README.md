@@ -105,3 +105,17 @@ docker run --rm \
 *Note:* If you run a clean build (`make clobber`), the generated stub `out/target/common/obj/JAVA_LIBRARIES/android_stubs_current_intermediates/src/android/telephony/gsm/SmsMessage.java` may need its stray top-level `static` modifier removed (`public static class SmsMessage` → `public class SmsMessage`) for OpenJDK 7 compilation.
 
 The built package is written to `src/out/target/product/supersonic/ev_supersonic-4.4.4-RemoteKiosk.zip`.
+
+### 4. Publishing a Manual ROM OTA Release
+
+ROM builds are too large (~50 GB tree) for free GitHub-hosted runners, so publish ROM OTAs manually using `rom-YYYYMMDD` tags:
+
+1. Rebuild with an explicit date version if desired (`SUPERSONIC_ROM_VERSION=20261226 make -j4 otapackage`).
+2. Generate checksum:
+   ```bash
+   sha256sum ev_supersonic_remote-4.4.4-ota.zip > ev_supersonic_remote-4.4.4-ota.zip.sha256
+   ```
+3. Create a GitHub Release tagged `rom-YYYYMMDD` with both `ev_supersonic_remote-4.4.4-ota.zip` and `ev_supersonic_remote-4.4.4-ota.zip.sha256` attached.
+4. The remote's **Settings → System → Updates** page will detect it independently of `vX.Y.Z` app releases, verify SHA-256, back up connection settings to `/sdcard/remote_config.json`, write `/cache/recovery/openrecoveryscript`, and reboot into TWRP.
+
+*Note on `su` permissions when pushing `su` via ADB:* always set `chown 0:0 /system/xbin/su && chmod 6755 /system/xbin/su`.

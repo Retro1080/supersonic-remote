@@ -1,8 +1,8 @@
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 1586d50..4ebdcf7 100644
+index 1586d50..3e19db5 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -4929,4 +4929,15 @@
+@@ -4929,4 +4929,17 @@
      <string name="notification_convert_sound_to_vibration_title">Vibrate on notification</string>
      <string name="notification_convert_sound_to_vibration_summary">In vibrate mode, all notifications will vibrate regardless of individual app settings</string>
  
@@ -14,12 +14,14 @@ index 1586d50..4ebdcf7 100644
 +    <string name="remote_location_settings_summary">Default room and dashboard</string>
 +    <string name="remote_led_settings_title">Notification LED</string>
 +    <string name="remote_led_settings_summary">Home Assistant entity or connection status</string>
++    <string name="remote_updates_settings_title">Updates</string>
++    <string name="remote_updates_settings_summary">App &amp; ROM over-the-air updates</string>
 +    <string name="advanced_settings_title">Advanced</string>
 +    <string name="kiosk_advanced_settings_summary">Storage, apps, date &amp; time, security, developer &amp; about</string>
 +
  </resources>
 diff --git a/res/xml/settings_headers.xml b/res/xml/settings_headers.xml
-index 0653968..b6bf644 100644
+index 0653968..2f488ed 100644
 --- a/res/xml/settings_headers.xml
 +++ b/res/xml/settings_headers.xml
 @@ -1,22 +1,32 @@
@@ -172,12 +174,13 @@ index 0653968..b6bf644 100644
  
      <!-- Battery -->
      <header
-@@ -134,117 +71,28 @@
+@@ -134,117 +71,40 @@
          android:icon="@drawable/ic_settings_battery"
          android:title="@string/power_usage_summary_title" />
  
 -    <!-- Application Settings -->
--    <header
++    <!-- Notification LED -->
+     <header
 -        android:fragment="com.android.settings.applications.ManageApplications"
 -        android:icon="@drawable/ic_settings_applications"
 -        android:title="@string/applications_settings"
@@ -209,8 +212,7 @@ index 0653968..b6bf644 100644
 -        android:title="@string/header_category_personal" />
 -
 -    <!-- Location -->
-+    <!-- Notification LED -->
-     <header
+-    <header
 -        android:fragment="com.android.settings.location.LocationSettings"
 -        android:icon="@drawable/ic_settings_location"
 -        android:title="@string/location_settings_title"
@@ -262,7 +264,8 @@ index 0653968..b6bf644 100644
          android:title="@string/header_category_system" />
  
 -    <!-- Date & Time -->
--    <header
++    <!-- Updates -->
+     <header
 -        android:id="@+id/date_time_settings"
 -        android:fragment="com.android.settings.DateTimeSettings"
 -        android:icon="@drawable/ic_settings_date_time"
@@ -276,15 +279,24 @@ index 0653968..b6bf644 100644
 -        android:title="@string/accessibility_settings" />
 -
 -    <!-- Print -->
-+    <!-- Advanced -->
-     <header
+-    <header
 -        android:id="@+id/print_settings"
 -        android:fragment="com.android.settings.print.PrintSettingsFragment"
 -        android:icon="@*android:drawable/ic_print"
 -        android:title="@string/print_settings" />
--
++        android:id="@+id/remote_updates_settings"
++        android:icon="@drawable/ic_settings_evupdater"
++        android:title="@string/remote_updates_settings_title"
++        android:summary="@string/remote_updates_settings_summary">
++        <intent
++            android:action="com.supersonic.remote.ACTION_UPDATES_SETTINGS"
++            android:targetPackage="com.supersonic.remote"
++            android:targetClass="com.supersonic.remote.ui.settings.UpdatesActivity" />
++    </header>
+ 
 -    <!-- Development -->
--    <header
++    <!-- Advanced -->
+     <header
 -        android:id="@+id/development_settings"
 -        android:fragment="com.android.settings.DevelopmentSettings"
 +        android:id="@+id/advanced_settings"
@@ -304,10 +316,10 @@ index 0653968..b6bf644 100644
  
  </preference-headers>
 diff --git a/src/com/android/settings/Settings.java b/src/com/android/settings/Settings.java
-index f6f49b8..2645f56 100644
+index f6f49b8..9f642c5 100644
 --- a/src/com/android/settings/Settings.java
 +++ b/src/com/android/settings/Settings.java
-@@ -158,7 +158,11 @@ public class Settings extends PreferenceActivity
+@@ -158,7 +158,12 @@ public class Settings extends PreferenceActivity
              R.id.accessibility_settings,
              R.id.print_settings,
              R.id.nfc_payment_settings,
@@ -316,11 +328,12 @@ index f6f49b8..2645f56 100644
 +            R.id.remote_settings,
 +            R.id.remote_location_settings,
 +            R.id.remote_led_settings,
++            R.id.remote_updates_settings,
 +            R.id.advanced_settings
      };
  
      private SharedPreferences mDevelopmentPreferences;
-@@ -350,7 +354,8 @@ public class Settings extends PreferenceActivity
+@@ -350,7 +355,8 @@ public class Settings extends PreferenceActivity
          PrintJobSettingsFragment.class.getName(),
          TrustedCredentialsSettings.class.getName(),
          PaymentSettings.class.getName(),

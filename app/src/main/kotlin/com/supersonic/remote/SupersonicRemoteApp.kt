@@ -11,14 +11,17 @@ import com.supersonic.remote.hardware.LedController
 import com.supersonic.remote.hardware.StatusBarBridge
 import com.supersonic.remote.net.NetworkMonitor
 import com.supersonic.remote.net.OkHttpFactory
+import com.supersonic.remote.ota.OtaManager
 import com.supersonic.remote.ui.icons.MdiIconRegistry
 import com.supersonic.remote.ui.images.ArtworkLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 class AppContainer(private val app: SupersonicRemoteApp) {
@@ -59,15 +62,22 @@ class AppContainer(private val app: SupersonicRemoteApp) {
     var statusBarBridge: StatusBarBridge = createStatusBarBridge()
         private set
 
+    val otaManager = OtaManager(app, configStore, configFlow, appScope)
+
     private val networkMonitor = NetworkMonitor(app) {
         haRepository.reconnectNow()
         maRepository.reconnectNow()
+        otaManager.maybeAutoCheck()
     }
 
     init {
         connectWithConfig(_configFlow.value)
         statusBarBridge.start()
         networkMonitor.start()
+        appScope.launch {
+            delay(5_000L)
+            otaManager.maybeAutoCheck()
+        }
     }
 
     private fun loadInitialConfig(): RemoteConfig {
