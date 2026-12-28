@@ -1,5 +1,5 @@
 diff --git a/arch/arm/configs/evervolv_supersonic_defconfig b/arch/arm/configs/evervolv_supersonic_defconfig
-index 6d2c5782..48299d37 100644
+index 6d2c5782..f5bcaed5 100644
 --- a/arch/arm/configs/evervolv_supersonic_defconfig
 +++ b/arch/arm/configs/evervolv_supersonic_defconfig
 @@ -590,15 +590,15 @@ CONFIG_INET6_ESP=y
@@ -73,15 +73,6 @@ index 6d2c5782..48299d37 100644
  
  #
  # Graphics support
-@@ -1538,7 +1537,7 @@ CONFIG_FB_MSM_LCDC=y
- CONFIG_FB_MSM_MDDI=y
- CONFIG_FB_MSM_MDDI_EPSON=y
- CONFIG_FB_MSM_MDDI_NOVTEC=y
--CONFIG_MSM_HDMI=y
-+# CONFIG_MSM_HDMI is not set
- # CONFIG_BACKLIGHT_LCD_SUPPORT is not set
- 
- #
 @@ -1598,12 +1597,12 @@ CONFIG_USB_GADGET_DUALSPEED=y
  CONFIG_USB_ANDROID=y
  # CONFIG_USB_ANDROID_ACM is not set
