@@ -1,8 +1,8 @@
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 1586d50..3e19db5 100644
+index 1586d50..bfa8586 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -4929,4 +4929,17 @@
+@@ -4929,4 +4929,19 @@
      <string name="notification_convert_sound_to_vibration_title">Vibrate on notification</string>
      <string name="notification_convert_sound_to_vibration_summary">In vibrate mode, all notifications will vibrate regardless of individual app settings</string>
  
@@ -14,6 +14,8 @@ index 1586d50..3e19db5 100644
 +    <string name="remote_location_settings_summary">Default room and dashboard</string>
 +    <string name="remote_led_settings_title">Notification LED</string>
 +    <string name="remote_led_settings_summary">Home Assistant entity or connection status</string>
++    <string name="remote_hdmi_settings_title">HDMI Display</string>
++    <string name="remote_hdmi_settings_summary">Lovelace dashboard &amp; Magic Mirror output</string>
 +    <string name="remote_updates_settings_title">Updates</string>
 +    <string name="remote_updates_settings_summary">App &amp; ROM over-the-air updates</string>
 +    <string name="advanced_settings_title">Advanced</string>
@@ -21,7 +23,7 @@ index 1586d50..3e19db5 100644
 +
  </resources>
 diff --git a/res/xml/settings_headers.xml b/res/xml/settings_headers.xml
-index 0653968..2f488ed 100644
+index 0653968..0bb6e54 100644
 --- a/res/xml/settings_headers.xml
 +++ b/res/xml/settings_headers.xml
 @@ -1,22 +1,32 @@
@@ -72,7 +74,7 @@ index 0653968..2f488ed 100644
  
      <!-- WIRELESS and NETWORKS -->
      <header android:id="@+id/wireless_section"
-@@ -36,83 +46,10 @@
+@@ -36,76 +46,29 @@
          android:title="@string/bluetooth_settings_title"
          android:icon="@drawable/ic_settings_bluetooth2" />
  
@@ -112,9 +114,13 @@ index 0653968..2f488ed 100644
 -            android:targetPackage="com.evervolv.toolbox"
 -            android:targetClass="com.evervolv.toolbox.Toolbox" />
 -    </header>
--
++    <!-- DEVICE -->
++    <header android:id="@+id/device_section"
++        android:title="@string/header_category_device" />
+ 
 -    <!-- Themes -->
--    <header
++    <!-- Display -->
+     <header
 -        android:id="@+id/themes_settings"
 -        android:icon="@drawable/ic_settings_themes"
 -        android:title="@string/themes_settings" >
@@ -123,22 +129,34 @@ index 0653968..2f488ed 100644
 -            android:targetPackage="com.tmobile.themechooser"
 -            android:targetClass="com.tmobile.themechooser.ThemeChooser" />
 -    </header>
--
++        android:id="@+id/display_settings"
++        android:icon="@drawable/ic_settings_display"
++        android:fragment="com.android.settings.DisplaySettings"
++        android:title="@string/display_settings" />
+ 
 -    <!-- EVUpdater -->
--    <header
++    <!-- HDMI Display -->
+     <header
 -        android:id="@+id/evupdater_settings"
 -        android:icon="@drawable/ic_settings_evupdater"
 -        android:title="@string/evupdater_settings" >
--        <intent
++        android:id="@+id/remote_hdmi_settings"
++        android:icon="@drawable/ic_settings_display"
++        android:title="@string/remote_hdmi_settings_title"
++        android:summary="@string/remote_hdmi_settings_summary">
+         <intent
 -            android:action="android.intent.action.MAIN"
 -            android:targetPackage="com.evervolv.updater"
 -            android:targetClass="com.evervolv.updater.Updater" />
--    </header>
--
-     <!-- DEVICE -->
-     <header android:id="@+id/device_section"
-         android:title="@string/header_category_device" />
++            android:action="com.supersonic.remote.ACTION_HDMI_SETTINGS"
++            android:targetPackage="com.supersonic.remote"
++            android:targetClass="com.supersonic.remote.ui.settings.HdmiSettingsActivity" />
+     </header>
  
+-    <!-- DEVICE -->
+-    <header android:id="@+id/device_section"
+-        android:title="@string/header_category_device" />
+-
 -    <!-- Home -->
 -    <header
 -        android:id="@+id/home_settings"
@@ -146,41 +164,36 @@ index 0653968..2f488ed 100644
 -        android:fragment="com.android.settings.HomeSettings"
 -        android:title="@string/home_settings" />
 -
--    <!-- Sound -->
--    <header
--        android:id="@+id/sound_settings"
--        android:icon="@drawable/ic_settings_sound"
--        android:fragment="com.android.settings.SoundSettings"
--        android:title="@string/sound_settings" />
--
-     <!-- Display -->
+     <!-- Sound -->
      <header
-         android:id="@+id/display_settings"
-@@ -120,12 +57,12 @@
-         android:fragment="com.android.settings.DisplaySettings"
-         android:title="@string/display_settings" />
+         android:id="@+id/sound_settings"
+@@ -113,20 +76,6 @@
+         android:fragment="com.android.settings.SoundSettings"
+         android:title="@string/sound_settings" />
  
+-    <!-- Display -->
+-    <header
+-        android:id="@+id/display_settings"
+-        android:icon="@drawable/ic_settings_display"
+-        android:fragment="com.android.settings.DisplaySettings"
+-        android:title="@string/display_settings" />
+-
 -    <!-- Storage -->
-+    <!-- Sound -->
-     <header
+-    <header
 -        android:id="@+id/storage_settings"
 -        android:fragment="com.android.settings.deviceinfo.Memory"
 -        android:icon="@drawable/ic_settings_storage"
 -        android:title="@string/storage_settings" />
-+        android:id="@+id/sound_settings"
-+        android:icon="@drawable/ic_settings_sound"
-+        android:fragment="com.android.settings.SoundSettings"
-+        android:title="@string/sound_settings" />
- 
+-
      <!-- Battery -->
      <header
-@@ -134,117 +71,40 @@
+         android:id="@+id/battery_settings"
+@@ -134,117 +83,40 @@
          android:icon="@drawable/ic_settings_battery"
          android:title="@string/power_usage_summary_title" />
  
 -    <!-- Application Settings -->
-+    <!-- Notification LED -->
-     <header
+-    <header
 -        android:fragment="com.android.settings.applications.ManageApplications"
 -        android:icon="@drawable/ic_settings_applications"
 -        android:title="@string/applications_settings"
@@ -212,7 +225,8 @@ index 0653968..2f488ed 100644
 -        android:title="@string/header_category_personal" />
 -
 -    <!-- Location -->
--    <header
++    <!-- Notification LED -->
+     <header
 -        android:fragment="com.android.settings.location.LocationSettings"
 -        android:icon="@drawable/ic_settings_location"
 -        android:title="@string/location_settings_title"

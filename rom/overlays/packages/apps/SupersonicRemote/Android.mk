@@ -1,4 +1,13 @@
 LOCAL_PATH := $(call my-dir)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := libsupersonic_hdmi
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := libsupersonic_hdmi.so
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+include $(BUILD_PREBUILT)
+
 include $(CLEAR_VARS)
 LOCAL_MODULE := SupersonicRemote
 LOCAL_MODULE_TAGS := optional
@@ -7,5 +16,6 @@ LOCAL_MODULE_CLASS := APPS
 LOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)
 LOCAL_CERTIFICATE := PRESIGNED
 LOCAL_PRIVILEGED_MODULE := true
+LOCAL_REQUIRED_MODULES := libsupersonic_hdmi
 LOCAL_OVERRIDES_PACKAGES := Launcher2 Launcher3 Home Provision OneTimeInitializer QuickSearchBox
 include $(BUILD_PREBUILT)
