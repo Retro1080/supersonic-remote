@@ -273,29 +273,35 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Warning: HDMI_SET_MODE(1) failed: %s\n", strerror(errno));
     }
 
-    if (req_w > 0 && req_h > 0) {
-        var.xres = (uint32_t)req_w;
-        var.yres = (uint32_t)req_h;
-        var.xres_virtual = (uint32_t)req_w;
-        var.yres_virtual = (uint32_t)(req_h * 2);
-        var.bits_per_pixel = 16;
-        var.yoffset = 0;
-        if (ioctl(fd, FBIOPUT_VSCREENINFO, &var) < 0) {
-            fprintf(stderr, "Warning: FBIOPUT_VSCREENINFO(%dx%d) failed: %s\n",
-                    req_w, req_h, strerror(errno));
-        } else {
-            ioctl(fd, FBIOGET_FSCREENINFO, &fix);
-            ioctl(fd, FBIOGET_VSCREENINFO, &var);
-            printf("Set mode -> %ux%u line_length=%u\n", var.xres, var.yres, fix.line_length);
-        }
-    }
-
-    /* Enable HDMI output with HTC magic constant */
+    /* Enable HDMI output with HTC magic constant first (this calls hdmi_pre_change / blank) */
     unsigned magic = HDMI_ENABLE_MAGIC;
     if (ioctl(fd, HDMI_ENABLE, &magic) < 0) {
         fprintf(stderr, "HDMI_ENABLE(0x%08x) failed: %s\n", magic, strerror(errno));
     } else {
         printf("HDMI_ENABLE succeeded.\n");
+    }
+
+    /*
+     * Always invoke FBIOPUT_VSCREENINFO with FB_ACTIVATE_FORCE AFTER HDMI_ENABLE so the
+     * kernel runs hdmifb_set_par() -> adjust_timing() -> hdmi_post_change() to unmute
+     * the SiI902x transmitter and send AVI InfoFrames.
+     */
+    if (req_w > 0 && req_h > 0) {
+        var.xres = (uint32_t)req_w;
+        var.yres = (uint32_t)req_h;
+        var.xres_virtual = (uint32_t)req_w;
+        var.yres_virtual = (uint32_t)(req_h * 2);
+    }
+    var.bits_per_pixel = 16;
+    var.yoffset = 0;
+    var.activate = FB_ACTIVATE_NOW | FB_ACTIVATE_FORCE;
+    if (ioctl(fd, FBIOPUT_VSCREENINFO, &var) < 0) {
+        fprintf(stderr, "Warning: FBIOPUT_VSCREENINFO(%ux%u) failed: %s\n",
+                var.xres, var.yres, strerror(errno));
+    } else {
+        ioctl(fd, FBIOGET_FSCREENINFO, &fix);
+        ioctl(fd, FBIOGET_VSCREENINFO, &var);
+        printf("Activated mode -> %ux%u line_length=%u\n", var.xres, var.yres, fix.line_length);
     }
 
     void *map = mmap(NULL, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
