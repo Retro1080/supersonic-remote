@@ -1,0 +1,17 @@
+services:
+  supersonic-hdmi-renderer:
+    build: .
+    container_name: supersonic-hdmi-renderer
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    environment:
+      HA_URL: "http://192.168.1.10:8123"
+      HA_TOKEN: "YOUR_LONG_LIVED_ACCESS_TOKEN"
+      DEFAULT_PATH: "/lovelace/0"
+      WIDTH: "1280"
+      HEIGHT: "720"
+      ZOOM: "1.15"
+      JPEG_QUALITY: "82"
+      REFRESH_INTERVAL_MS: "2000"
+      HIDE_CHROME: "true"

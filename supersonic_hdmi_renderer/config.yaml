@@ -1,0 +1,41 @@
+name: Supersonic HDMI Renderer
+version: "0.1.0"
+slug: supersonic_hdmi_renderer
+description: >-
+  Renders frameless Home Assistant Lovelace dashboards (including custom HACS
+  cards) to 1280x720 JPEG frames for HTC Supersonic HDMI remotes.
+url: https://github.com/Retro1080/supersonic-remote
+arch:
+  - amd64
+  - aarch64
+init: true
+startup: application
+boot: auto
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: HTTP frame endpoint (/frame.jpg and /health)
+options:
+  ha_url: "http://homeassistant:8123"
+  ha_token: ""
+  default_path: "/lovelace/0"
+  width: 1280
+  height: 720
+  zoom: 1.15
+  jpeg_quality: 82
+  refresh_interval_ms: 2000
+  idle_tab_timeout_sec: 300
+  max_tabs: 6
+  hide_chrome: true
+schema:
+  ha_url: url
+  ha_token: password
+  default_path: str
+  width: int(640,1920)
+  height: int(480,1080)
+  zoom: float(0.5,2.5)
+  jpeg_quality: int(30,98)
+  refresh_interval_ms: int(250,60000)
+  idle_tab_timeout_sec: int(30,3600)
+  max_tabs: int(1,16)
+  hide_chrome: bool
