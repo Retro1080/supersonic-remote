@@ -9,6 +9,7 @@ import com.supersonic.remote.config.RemoteConfig
 import com.supersonic.remote.config.RemoteConfigStore
 import com.supersonic.remote.hardware.LedController
 import com.supersonic.remote.hardware.StatusBarBridge
+import com.supersonic.remote.hdmi.HdmiDisplayController
 import com.supersonic.remote.net.NetworkMonitor
 import com.supersonic.remote.net.OkHttpFactory
 import com.supersonic.remote.ota.OtaManager
@@ -43,7 +44,11 @@ class AppContainer(private val app: SupersonicRemoteApp) {
         private set
 
     @Volatile
-    var artworkLoader: ArtworkLoader = ArtworkLoader(app, OkHttpFactory.buildHttpClient(wsOkHttpClient))
+    var httpClient: OkHttpClient = OkHttpFactory.buildHttpClient(wsOkHttpClient)
+        private set
+
+    @Volatile
+    var artworkLoader: ArtworkLoader = ArtworkLoader(app, httpClient)
         private set
 
     @Volatile
@@ -62,17 +67,29 @@ class AppContainer(private val app: SupersonicRemoteApp) {
     var statusBarBridge: StatusBarBridge = createStatusBarBridge()
         private set
 
+    val hdmiController = HdmiDisplayController(
+        context = app,
+        configFlow = configFlow,
+        haRepositoryProvider = { haRepository },
+        maRepositoryProvider = { maRepository },
+        httpClientProvider = { httpClient },
+        mdiIcons = mdiIcons,
+        scope = appScope,
+    )
+
     val otaManager = OtaManager(app, configStore, configFlow, appScope)
 
     private val networkMonitor = NetworkMonitor(app) {
         haRepository.reconnectNow()
         maRepository.reconnectNow()
+        hdmiController.triggerRefresh()
         otaManager.maybeAutoCheck()
     }
 
     init {
         connectWithConfig(_configFlow.value)
         statusBarBridge.start()
+        hdmiController.start()
         networkMonitor.start()
         appScope.launch {
             delay(5_000L)
@@ -133,7 +150,8 @@ class AppContainer(private val app: SupersonicRemoteApp) {
             haRepository.close()
             maRepository.close()
             wsOkHttpClient = OkHttpFactory.buildWebSocketClient(currentAllowInsecureTls)
-            artworkLoader = ArtworkLoader(app, OkHttpFactory.buildHttpClient(wsOkHttpClient))
+            httpClient = OkHttpFactory.buildHttpClient(wsOkHttpClient)
+            artworkLoader = ArtworkLoader(app, httpClient)
             haRepository = createHaRepository(wsOkHttpClient)
             maRepository = createMaRepository(wsOkHttpClient)
             ledController = LedController(haRepository, maRepository, appScope)
@@ -141,6 +159,7 @@ class AppContainer(private val app: SupersonicRemoteApp) {
             statusBarBridge.start()
         }
         connectWithConfig(newConfig)
+        hdmiController.triggerRefresh()
     }
 
     private fun connectWithConfig(cfg: RemoteConfig) {

@@ -221,6 +221,16 @@
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
 
+        <Button
+            android:id="@+id/btnHdmiSettings"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_chip"
+            android:text="HDMI Display Settings…"
+            android:textColor="@color/accent_ha"
+            android:textSize="12sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

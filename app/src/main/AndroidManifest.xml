@@ -83,6 +83,18 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.settings.HdmiSettingsActivity"
+            android:exported="true"
+            android:label="@string/hdmi_settings_title"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="com.supersonic.remote.ACTION_HDMI_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ui.settings.UpdatesActivity"
             android:exported="true"
             android:label="@string/updates_settings_title"

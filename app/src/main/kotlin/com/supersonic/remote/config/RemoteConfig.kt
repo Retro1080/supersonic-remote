@@ -24,6 +24,14 @@ data class RemoteConfig(
     val otaAutoCheck: Boolean = true,
     val keepScreenOn: Boolean = true,
     val favoriteEntityIds: Set<String> = emptySet(),
+    val hdmiEnabled: Boolean = true,
+    val hdmiMode: String = HDMI_MODE_AUTO,
+    val hdmiRendererUrl: String = "",
+    val hdmiDashboardPath: String = DEFAULT_HDMI_DASHBOARD_PATH,
+    val hdmiRefreshIntervalSec: Int = DEFAULT_HDMI_REFRESH_SEC,
+    val hdmiZoom: Float = DEFAULT_HDMI_ZOOM,
+    val hdmiJpegQuality: Int = DEFAULT_HDMI_JPEG_QUALITY,
+    val hdmiWeatherEntity: String = "",
 ) {
     val hasHaConfig: Boolean
         get() = haUrl.isNotBlank() && haToken.isNotBlank()
@@ -33,6 +41,9 @@ data class RemoteConfig(
 
     val hasAnyServer: Boolean
         get() = hasHaConfig || hasMaConfig
+
+    val hasHdmiRenderer: Boolean
+        get() = hdmiRendererUrl.isNotBlank()
 
     val effectiveShowConnectionIndicators: Boolean
         get() = showConnectionIndicators ?: (ledMode != LED_MODE_CONNECTION)
@@ -45,6 +56,15 @@ data class RemoteConfig(
         const val SCREENSAVER_MODE_WEATHER = "weather"
         const val SCREENSAVER_MODE_MUSIC = "music"
         const val SCREENSAVER_MODE_CLOCK = "clock"
+
+        const val HDMI_MODE_AUTO = "auto"
+        const val HDMI_MODE_LOVELACE = "lovelace"
+        const val HDMI_MODE_MAGIC_MIRROR = "magic_mirror"
+
+        const val DEFAULT_HDMI_DASHBOARD_PATH = "/lovelace/0"
+        const val DEFAULT_HDMI_REFRESH_SEC = 3
+        const val DEFAULT_HDMI_ZOOM = 1.15f
+        const val DEFAULT_HDMI_JPEG_QUALITY = 82
 
         const val DEFAULT_OTA_REPO = "Retro1080/supersonic-remote"
     }

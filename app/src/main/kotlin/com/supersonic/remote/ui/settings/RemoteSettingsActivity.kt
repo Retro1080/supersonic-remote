@@ -85,6 +85,10 @@ class RemoteSettingsActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnHdmiSettings.setOnClickListener {
+            startActivity(android.content.Intent(this, HdmiSettingsActivity::class.java))
+        }
+
         binding.btnSettingsCancel.setOnClickListener { finish() }
         binding.btnSettingsSave.setOnClickListener {
             val current = app.getCurrentConfig()
