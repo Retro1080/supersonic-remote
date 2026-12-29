@@ -337,6 +337,12 @@ class HaRepository(
         return client.callService("media_player", action, entityId, data)
     }
 
+    suspend fun setValvePosition(entityId: String, position: Int): Result<Boolean> =
+        client.callService("valve", "set_valve_position", entityId, mapOf("position" to JsonPrimitive(position.coerceIn(0, 100))))
+
+    suspend fun setNumberValue(domain: String, entityId: String, value: Double): Result<Boolean> =
+        client.callService(domain, "set_value", entityId, mapOf("value" to JsonPrimitive(value)))
+
     fun close() {
         client.close()
         scope.cancel()

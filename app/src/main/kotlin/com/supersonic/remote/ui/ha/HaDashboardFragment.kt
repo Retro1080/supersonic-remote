@@ -14,11 +14,13 @@ import com.supersonic.ha.HaConnectionState
 import com.supersonic.ha.HaUiState
 import com.supersonic.ha.model.HaDashboardItem
 import com.supersonic.ha.model.HaEntity
+import com.supersonic.ha.model.HaPercentageSpec
 import com.supersonic.remote.SupersonicRemoteApp
 import com.supersonic.remote.databinding.FragmentHaDashboardBinding
 import com.supersonic.remote.ui.common.TabChipAdapter
 import com.supersonic.remote.ui.common.TabChipItem
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class HaDashboardFragment : Fragment() {
     private var _binding: FragmentHaDashboardBinding? = null
@@ -60,6 +62,9 @@ class HaDashboardFragment : Fragment() {
                 } else {
                     HaEntityDetailDialog.show(parentFragmentManager, entity.entityId)
                 }
+            },
+            onTilePercentageChange = { entity, spec, newPercent ->
+                applyPercentageChange(entity, spec, newPercent)
             },
             onClimateStep = { entity, delta -> stepClimate(entity, delta) },
             onClimateClick = { entity -> HaEntityDetailDialog.show(parentFragmentManager, entity.entityId) },
@@ -180,6 +185,33 @@ class HaDashboardFragment : Fragment() {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             app.haRepository.toggleEntity(entity)
+        }
+    }
+
+    private fun applyPercentageChange(entity: HaEntity, spec: HaPercentageSpec, newPercent: Int) {
+        val clamped = newPercent.coerceIn(0, 100)
+        viewLifecycleOwner.lifecycleScope.launch {
+            when (spec.kind) {
+                HaPercentageSpec.Kind.LIGHT_BRIGHTNESS -> {
+                    val brightness = ((clamped * 255.0) / 100.0).roundToInt().coerceIn(0, 255)
+                    app.haRepository.setLightBrightness(entity.entityId, brightness)
+                }
+                HaPercentageSpec.Kind.COVER_POSITION -> {
+                    app.haRepository.setCoverPosition(entity.entityId, clamped)
+                }
+                HaPercentageSpec.Kind.VALVE_POSITION -> {
+                    app.haRepository.setValvePosition(entity.entityId, clamped)
+                }
+                HaPercentageSpec.Kind.FAN_SPEED -> {
+                    app.haRepository.setFanPercentage(entity.entityId, clamped)
+                }
+                HaPercentageSpec.Kind.MEDIA_VOLUME -> {
+                    app.haRepository.mediaPlayerAction(entity.entityId, "volume_set", clamped / 100.0)
+                }
+                HaPercentageSpec.Kind.NUMBER_VALUE -> {
+                    app.haRepository.setNumberValue(entity.domain, entity.entityId, spec.mappedNumberValue(clamped))
+                }
+            }
         }
     }
 
